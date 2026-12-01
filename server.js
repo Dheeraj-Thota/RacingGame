@@ -172,6 +172,25 @@ async function verifyGoogle(credential, keys) {
   return claims.sub;
 }
 
+// The page's own sign-in button uses Google's popup (token) flow with the "openid" scope only, so Google shares an
+// anonymous account ID and nothing else. The access token is checked with Google: issued to this app's client ID,
+// unexpired, and carrying the account ID (the same "sub" as an ID token, so existing accounts are unchanged).
+async function verifyGoogleAccess(accessToken, fetcher = fetch) {
+  const t = String(accessToken || '');
+  if (!/^[A-Za-z0-9._~+/=-]{20,4096}$/.test(t)) throw new BadRequest('Bad sign-in token');
+  let info;
+  try { const r = await fetcher('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(t), { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw 0; info = await r.json(); }
+  catch { throw new BadRequest('Sign-in could not be verified'); }
+  if (!info || info.aud !== GOOGLE_CLIENT_ID || (info.azp && info.azp !== GOOGLE_CLIENT_ID) || !(Number(info.expires_in) > 0) || !String(info.scope || '').split(' ').includes('openid'))
+    throw new BadRequest('Sign-in could not be verified');
+  let sub = typeof info.sub === 'string' && info.sub ? info.sub : null;
+  if (!sub) { // some token types omit sub from tokeninfo; the userinfo endpoint returns it for the openid scope
+    try { const r = await fetcher('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: 'Bearer ' + t }, signal: AbortSignal.timeout(5000) }); if (r.ok) { const u = await r.json(); if (typeof u.sub === 'string' && u.sub) sub = u.sub; } } catch {}
+  }
+  if (!sub) throw new BadRequest('Sign-in could not be verified');
+  return sub;
+}
+
 function json(res, data, status = 200, extra = {}) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra }); res.end(JSON.stringify(data)); }
 const tooMany = (res, wait) => json(res, { error: 'Too many requests. Try again shortly.' }, 429, { 'Retry-After': String(wait) });
 
@@ -339,7 +358,7 @@ async function handle(req, res) {
     if (!AUTH) return json(res, { error: 'Sign-in is not enabled' }, 404);
     if (!sameOrigin(req)) return json(res, { error: 'Forbidden' }, 403);
     if ((wait = limited('auth', ip, bid))) return tooMany(res, wait);
-    const b = await body(req), sub = await verifyGoogle(b.credential), t = token();
+    const b = await body(req), sub = b.access_token ? await verifyGoogleAccess(b.access_token) : await verifyGoogle(b.credential), t = token();
     db.prepare('INSERT INTO sessions(token,sub,created) VALUES(?,?,?)').run(t, sub, Date.now());
     track(req, res, 'sign_in', {}, sub);
     const claim = claimGuest(req, res, 'g:' + sub);
@@ -447,5 +466,5 @@ server.headersTimeout = 10000;
 server.requestTimeout = 15000;
 server.keepAliveTimeout = 5000;
 server.maxHeadersCount = 60;
-if (require.main !== module) module.exports = { verifyGoogle, Names };
+if (require.main !== module) module.exports = { verifyGoogle, verifyGoogleAccess, Names };
 else server.listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1', () => console.log('Hyzoom running on port ' + (process.env.PORT || 3000)));

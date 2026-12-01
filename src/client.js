@@ -327,9 +327,9 @@ const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 const padS=(x,n)=>String(x).padStart(n),padE=(x,n)=>{x=String(x);return x.length>n?x.slice(0,n-1)+'~':x.padEnd(n);};
 const span=(cls,t)=>`<span class="${cls}">${esc(t)}</span>`;
 const ramp10=' .:-=+*#%@';
-function frames(){for(const box of document.querySelectorAll('.box')){if(box.querySelector('.fr'))continue;const title=box.dataset.title||'';
+function frames(){for(const box of document.querySelectorAll('.box,.abtn')){if(box.querySelector(':scope>.fr'))continue;const title=box.dataset.title||'',h=box.dataset.fh||'-',v=box.dataset.fv||'|';
  const mk=(cls,html)=>{const e=document.createElement('span');e.className='fr '+cls;e.setAttribute('aria-hidden','true');e.innerHTML=html;box.prepend(e);};
- const dash='-'.repeat(600);mk('fr-t','+--'+(title?'[ <b>'+esc(title)+'</b> ]':'')+dash);mk('fr-b','+'+dash);mk('fr-l','|\n'.repeat(300));mk('fr-r','|\n'.repeat(300));mk('fr-c fr-c1','+');mk('fr-c fr-c2','+');}}
+ const dash=h.repeat(600);mk('fr-t','+'+h+h+(title?'[ <b>'+esc(title)+'</b> ]':'')+dash);mk('fr-b','+'+dash);mk('fr-l',(v+'\n').repeat(300));mk('fr-r',(v+'\n').repeat(300));mk('fr-c fr-c1','+');mk('fr-c fr-c2','+');}}
 const TRACK_NAME='Nürburgring Nordschleife';function sectorName(c){return TRACK_NAME;}
 
 // HUD -------------------------------------------------------------
@@ -407,7 +407,7 @@ function specSheet(){const C=Race.spec(carBody),pk=Math.max(...C.torque.map(([r,
 function resultCard(st,c){if(!st)return '';const W=34,row=(k,val)=>'| '+padE(k,10)+padE(val,W-14)+' |',line='+'+'-'.repeat(W-2)+'+';
  return [line,row('RUN',(c.practiceOnly?'FULL LAP · 20.8 km':'SECTOR '+c.number)),row('CAR',c.carName||''),...(c.practiceOnly?[]:[row('',c.name)]),row('TIME',st.time!=null?time(st.time):'DNF'),row('PENALTY','+'+st.penalty.toFixed(1)+' s'),row('CONTACTS',String(st.collisions)),row('TOP SPEED',(st.maxSpeed*3.6).toFixed(0)+' km/h'),...(st.driftBest>20?[row('BEST DRIFT',String(Math.round(st.driftBest)))]:[]),line].join('\n');}
 function updateLobby(){routeArt();sectorList();
- $('stageMode').textContent='DAILY / '+String(challenge.number).padStart(2,'0');$('dailyLabel').textContent='Daily time trial · '+challenge.day;$('sectorTitle').textContent='Nürburgring Nordschleife';
+ $('stageMode').textContent='DAILY / '+String(challenge.number).padStart(2,'0');$('mStartSub').textContent=`S${String(challenge.number).padStart(2,'0')} · ${challenge.name.toUpperCase()} · ${(challenge.length/1000).toFixed(2)} KM`;$('dailyLabel').textContent='Daily time trial · '+challenge.day;$('sectorTitle').textContent='Nürburgring Nordschleife';
  $('sectorLabel').textContent=`Sector ${String(challenge.number).padStart(2,'0')} of ${Race.sectors.length} · ${challenge.name} · ${(challenge.length/1000).toFixed(2)} km · rolling start ${Math.round(challenge.rolling*3.6)} km/h · dry · daily car ${challenge.carName}`;
  $('netLabel').textContent='';document.body.classList.remove('racing');$('overlay').hidden=false;
  $('overlayTag').textContent=attempt?'Daily challenge complete':'Daily challenge';$('overlayTitle').textContent=attempt?(attempt.status==='finished'?time(attempt.time):'Attempt used'):'Today’s race';$('overlayDesc').textContent=attempt?(attempt.guest?(auth.signedIn?'Guest run: in today\'s field, not on the leaderboard. Practice is unlimited.':'Your run is in today\'s field. Sign in to claim your leaderboard spot.'):'Your daily score is locked. Practice is unlimited.'):'One ranked attempt. Fastest time wins. Practice runs never count.';
@@ -419,12 +419,20 @@ let auth={required:false,signedIn:true,clientId:null,guest:false};
 // with it: claim today's finished guest run, or sign out.
 function drawAuth(){const row=$('mAuthRow'),box=$('mAuth'),claimable=attempt?.guest&&attempt.status==='finished';row.hidden=!(online&&auth.required&&(auth.signedIn||claimable));if(row.hidden)return;
  if(auth.signedIn){const done=attempt&&attempt.status!=='running';box.innerHTML=`<span class="acc">signed in</span>${done?' · today\'s run done':''} <button class="tog" id="signOut">SIGN OUT</button>`;$('signOut').onclick=async()=>{try{await api('auth/logout',{});}catch{}refreshDaily();};return;}
- box.innerHTML='<span id="gsiBtn"></span><span class="muted">claim your leaderboard spot</span>';gsiButton($('gsiBtn'));}
+ box.innerHTML=googleButton('gsiBtn')+'<span class="muted">claim your spot</span>';bindGoogle($('gsiBtn'));}
 let gsiP=null;const loadGsi=()=>gsiP||(gsiP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=ok;sc.onerror=()=>{gsiP=null;no();};document.head.append(sc);}));
-function gsiButton(el,big){if(!el||!auth.clientId)return;loadGsi().then(()=>{google.accounts.id.initialize({client_id:auth.clientId,callback:onSignIn});google.accounts.id.renderButton(el,{theme:'filled_black',size:big?'large':'small',text:'signin_with',shape:'rectangular'});}).catch(()=>{el.textContent='Sign-in unavailable';});}
-// Signing in claims today's finished guest run on the server; the results reopen with the new leaderboard place.
-async function onSignIn(r){const inRes=!$('results').hidden,say=t=>{const n=inRes?$('resNote'):$('mNote');if(n)n.textContent=t;};
- try{const d=await api('auth/google',{credential:r.credential});await refreshDaily();const cl=d.claim;
+// Google's four-colour mark, unmodified (their branding rules allow a custom button that carries it), drawn inline.
+const G_MARK='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`);
+const googleButton=(id,big)=>`<button type="button" class="abtn agoogle${big?' abig2':''}" id="${id}"><span class="ab-row"><img class="ab-g" src="${G_MARK}" alt="" width="16" height="16"><span class="ab-main">SIGN IN WITH GOOGLE</span><span class="ab-go" aria-hidden="true"><i>-</i><i>-</i><i>&gt;</i></span></span></button>`;
+// Popup sign-in. The popup must open inside the click, so the library is loaded as soon as the button is drawn.
+let tokenClient=null;
+function bindGoogle(el){if(!el)return;frames();if(!auth.clientId){el.disabled=true;return;}loadGsi().catch(()=>{});
+ el.onclick=()=>{const say=t=>{const n=!$('results').hidden?$('resNote'):$('mNote');if(n)n.textContent=t;};
+  if(!window.google?.accounts?.oauth2){say('Sign-in is still loading. Try again in a moment.');loadGsi().catch(()=>say('Sign-in unavailable. Check your connection.'));return;}
+  tokenClient??=google.accounts.oauth2.initTokenClient({client_id:auth.clientId,scope:'openid',callback:r=>{if(r&&r.access_token)onSignIn({access_token:r.access_token});else say('Sign-in was cancelled.');},error_callback:e=>{if(e&&e.type!=='popup_closed')say('Sign-in failed. Please try again.');}});
+  tokenClient.requestAccessToken({prompt:''});};}
+async function onSignIn(body){const inRes=!$('results').hidden,say=t=>{const n=inRes?$('resNote'):$('mNote');if(n)n.textContent=t;};
+ try{const d=await api('auth/google',body);await refreshDaily();const cl=d.claim;
   if(cl&&cl.claimed){latestResult=attempt;if(inRes)showResults(true);say('Claimed. You are on today\'s leaderboard.');}
   else say(cl?cl.reason:'Signed in. Your daily runs now go straight onto the leaderboard.');}catch(e){say(e.message);}}
 async function refreshDaily(){try{const data=await api('daily');if(active||startPending)return;leaderboard=data.leaderboard;attempt=data.attempt;auth=data.auth||auth;updateLobby();drawAuth();if(ghostPick!=='best')loadRemoteGhost();}catch{}}
@@ -532,7 +540,7 @@ function showResults(isRanked){lastResultsRanked=isRanked;sendEvent('results_vie
  let head=`<div class="muted">${sector}</div>`;
  if(!done)head+=`<pre class="bigascii" style="color:var(--red)">${resGlyphs('DNF')}</pre><div>${esc(latestResult?.reason||'Run ended')}</div>`;
  else if(you&&you.guest){head+=`<pre class="bigtime" style="margin-top:14px">${resGlyphs(time(latestResult.time))}</pre>`;
-  if(auth.required&&!auth.signedIn)head+=`<div class="claim"><div class="claimline">You'd be ${span('acc','P'+you.wouldBe)} of ${lb.total+1}. Sign in to claim it.</div><div id="claimBtn"></div><div class="muted">Only an anonymous account ID is stored, never your email.</div></div>`;
+  if(auth.required&&!auth.signedIn)head+=`<div class="claim"><div class="claimline">You'd be ${span('acc','P'+you.wouldBe)} of ${lb.total+1}. Sign in to claim it.</div>${googleButton('claimBtn',true)}<div class="muted">Google shares only an anonymous account ID with Hyzoom, never your email.</div></div>`;
   else head+=`<div class="muted">guest run · not on the leaderboard (would be P${you.wouldBe})</div>`;
   head+=you.percentile==null?`<div>First finisher today.</div>`:`<div>faster than ${span('acc',you.percentile.toFixed(1)+'%')} of ${F?.count||lb.total} drivers today</div>`;
   if(lb.total)head+=`<div class="muted">${you.delta<0?'-':'+'}${Math.abs(you.delta).toFixed(3)} s to P1${F?.median!=null?` · ${latestResult.time<=F.median?'-':'+'}${Math.abs(latestResult.time-F.median).toFixed(3)} s to the median`:''}</div>`;}
@@ -553,8 +561,8 @@ function showResults(isRanked){lastResultsRanked=isRanked;sendEvent('results_vie
  const acts=[];if(isRanked&&done){acts.push('<button class="rbtn on" data-a="challenge">CHALLENGE A FRIEND</button>','<button class="rbtn" data-a="share">SHARE RESULT</button>');}
  if(!isRanked)acts.push('<button class="rbtn on" data-a="again">RACE AGAIN</button>');if(lastRun?.inputs?.length)acts.push('<button class="rbtn" data-a="replay">WATCH REPLAY</button>');if(isRanked&&done&&online&&you&&(you.guest?lb.total>0:you.rank>1))acts.push('<button class="rbtn" data-a="p1">WATCH P1</button>');acts.push('<button class="rbtn" data-a="close">BACK TO GARAGE</button>');
  o.push(`<div class="acts">${acts.join('')}</div><div class="note" id="resNote"></div>`);
- R.innerHTML=o.join('');frames();if($('claimBtn'))gsiButton($('claimBtn'),true);for(const b of R.querySelectorAll('button'))b.onclick=()=>{const a=b.dataset.a;if(a==='close')closeResults();else if(a==='replay')watchMine();else if(a==='p1')watchP1();else if(a==='again'){closeResults();$(c.practiceOnly?'mLap':'mPractice').click();}else shareResult(a);};
- $('results').hidden=false;document.body.style.overflow='hidden';$('results').scrollTop=0;setTimeout(()=>R.querySelector('button')?.focus({preventScroll:true}),50);}
+ R.innerHTML=o.join('');frames();bindGoogle($('claimBtn'));for(const b of R.querySelectorAll('button[data-a]'))b.onclick=()=>{const a=b.dataset.a;if(a==='close')closeResults();else if(a==='replay')watchMine();else if(a==='p1')watchP1();else if(a==='again'){closeResults();$(c.practiceOnly?'mLap':'mPractice').click();}else shareResult(a);};
+ $('results').hidden=false;document.body.style.overflow='hidden';$('results').scrollTop=0;setTimeout(()=>R.querySelector('button[data-a]')?.focus({preventScroll:true}),50);}
 window.addEventListener('keydown',e=>{if(!$('results').hidden&&e.key==='Escape'){e.preventDefault();closeResults();}},true);
 // Live leaderboard: the server pushes at most one nudge every few seconds and says how widely to spread the refetch.
 // Nothing is fetched while racing or in a background tab. If the stream is refused (busy server), fall back to slow polling.
@@ -568,6 +576,35 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)pu
 // Start playable at once in local mode; the leaderboard server, when there is one, is joined in the background.
 async function init(){attempt=storage.get(challenge.id);practiceBest=storage.get('redline-practice-'+Race.VERSION)||{};$('mName').value=storage.get('redline-name')||'';raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;ready=true;frames();specSheet();updateLobby();drawGhostPick();
  if(location.protocol==='file:')return;try{const data=await api('daily');if(active||startPending)return;online=true;const changed=data.challenge.id!==challenge.id;challenge=data.challenge;attempt=data.attempt;leaderboard=data.leaderboard;auth=data.auth||auth;if(changed){raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;}updateLobby();drawAuth();drawGhostPick();if(ghostOn&&ghostPick!=='best')loadRemoteGhost();loadChallenge();goLive();sendVisit();}catch{online=false;}}
+// Daily button lane: an ASCII F1 car (big open wheels, rear wing, engine-cover hump, long nose) drives to a waving
+// checkered flag over a scrolling road. Drawn as text about 20 times a second while the lobby shows; faster on hover;
+// a still frame for reduced motion. The font shrinks on narrow screens so the whole car fits.
+const LANE_H=8,LANE_MIN_W=84,HUBS=['--','\\\\','||','//'];
+const laneCar=h=>[" ________            __.------._","|        |     _.-'           `.","|_ .----. _.-'                  \\   _/o \\    .----.",
+ "  / .--. \\______________________\\___/____\\__/ .--. \\_","  | ("+h+") ||    [=======]          |         | ("+h+") | \\",
+ "  \\ '--' /|                       |         \\ '--' /  \\___","   '----' \\_______________________|_________ '----' [=======>"];
+const LANE_CAR_W=Math.max(...laneCar('--').map(r=>r.length));
+let laneT=0,laneLast=0,laneHover=false,laneW=0,laneFrameAt=0;const laneReduced=matchMedia('(prefers-reduced-motion:reduce)');
+function laneSize(){const el=$('mStartLane');if(!el)return;el.style.fontSize='';const charW=()=>{const pr=document.createElement('span');pr.textContent='0'.repeat(20);el.append(pr);const w=pr.getBoundingClientRect().width/20;pr.remove();return w||6.6;};
+ const avail=el.clientWidth;let cw=charW();if(avail/cw<LANE_MIN_W){const fs=parseFloat(getComputedStyle(el).fontSize)||11;el.style.fontSize=Math.max(4.5,fs*avail/(cw*LANE_MIN_W)).toFixed(2)+'px';cw=charW();}
+ laneW=Math.max(20,Math.floor(avail/cw));}
+function laneFlag(t,flutter){const cols=8,out=Array.from({length:LANE_H},()=>Array(cols+1).fill(null));out[0][0]=['o','i'];for(let r=1;r<LANE_H;r++)out[r][0]=['|','i'];
+ const spd=flutter?7:3.2;for(let c=1;c<=cols;c++){const amp=Math.min(1,c/3),off=Math.round((Math.sin(c*.95-t*spd)+1)/2*amp);
+  for(let r=0;r<3;r++){const y=r+off;if(y<LANE_H-1)out[y][c]=(r+c)%2===0?['#','i']:[':','m'];}}return out;}
+function laneDraw(t){const el=$('mStartLane');if(!el)return;if(!laneW)laneSize();const W=laneW,H=LANE_H,g=Array.from({length:H},()=>Array(W).fill(null));
+ const put=(r,c,ch,cl)=>{if(c>=0&&c<W&&r>=0&&r<H)g[r][c]=[ch,cl];};
+ const still=laneReduced.matches,loop=5,ph=still?.5:(t%loop)/loop,start=-LANE_CAR_W-8,stop=Math.max(2,W-LANE_CAR_W-12);
+ let x=stop,vis=true;if(!still){if(ph<.78)x=start+(stop-start)*(ph/.78);else vis=ph<.94;}
+ const road=still?0:Math.floor(t*7)%3;for(let c=0;c<W;c++)if((c+road)%3===0)put(H-1,c,'-','l');
+ laneFlag(still?0:t,!still&&ph>=.7&&vis).forEach((row,r)=>row.forEach((v,c)=>{if(v)put(r,W-10+c,v[0],v[1]);}));
+ if(vis){const X=Math.round(x),rows=laneCar(HUBS[still?0:Math.floor(t*16)%4]);rows.forEach((s,r)=>{for(let c=0;c<s.length;c++)if(s[c]!==' ')put(r,X+c,s[c],'');});
+  if(!still&&ph<.78){const tr=Math.floor(t*10)%2?'- = -':'= - =';for(let c=0;c<tr.length;c++)if(tr[c]!==' ')put(4,X-7+c,tr[c],'l');}}
+ el.innerHTML=g.map(row=>row.map(v=>!v?' ':v[1]?`<span class="${v[1]}">${esc(v[0])}</span>`:esc(v[0])).join('')).join('\n');}
+function laneTick(now){requestAnimationFrame(laneTick);const btn=$('mStart');if(!btn||btn.hidden||active||document.hidden||!ready)return;
+ if(laneReduced.matches){if(!laneFrameAt){laneDraw(0);laneFrameAt=1;}return;}
+ const dt=Math.min(.1,(now-(laneLast||now))/1000);laneLast=now;laneT+=dt*(laneHover?2.8:1);if(now-laneFrameAt<48)return;laneFrameAt=now;laneDraw(laneT);}
+{const b=$('mStart');if(b){b.addEventListener('mouseenter',()=>laneHover=true);b.addEventListener('mouseleave',()=>laneHover=false);b.addEventListener('focus',()=>laneHover=true);b.addEventListener('blur',()=>laneHover=false);}
+ window.addEventListener('resize',()=>{laneW=0;laneFrameAt=0;});laneReduced.addEventListener?.('change',()=>{laneFrameAt=0;});requestAnimationFrame(laneTick);}
 // Sound: synthesised flat-six (firing frequency = rpm/60 x 3), wind, tyre scrub and kerb rumble.
 // Created on the first click (browsers only allow audio after a gesture). M mutes.
 let audio=null,soundOn=storage.get('redline-sound')!==false;

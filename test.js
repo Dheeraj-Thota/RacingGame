@@ -138,6 +138,15 @@ console.log('All tests passed');
     for (const bad of [mk({ ...good, aud: 'x' }), mk({ ...good, exp: now - 1 }), mk({ ...good, iss: 'evil' }), mk(good, other), 'a.b.c'])
       await assert.rejects(verifyGoogle(bad, [jwk]));
     ok('sign-in tokens: valid accepted; forged, expired, wrong audience/issuer rejected');
+    // Popup (access token) sign-in: checked against Google's tokeninfo; wrong client, expired or non-openid tokens fail.
+    const { verifyGoogleAccess } = require('./server.js'), tok = 'ya29.' + 'a'.repeat(40);
+    const fake = info => async () => ({ ok: true, json: async () => info }), base = { aud: 'test-client', azp: 'test-client', sub: '42', scope: 'openid', expires_in: '3500' };
+    assert.equal(await verifyGoogleAccess(tok, fake(base)), '42');
+    for (const bad of [{ ...base, aud: 'other' }, { ...base, azp: 'other' }, { ...base, expires_in: '0' }, { ...base, scope: 'email' }])
+      await assert.rejects(verifyGoogleAccess(tok, fake(bad)));
+    await assert.rejects(verifyGoogleAccess('short', fake(base)));
+    await assert.rejects(verifyGoogleAccess(tok, async () => ({ ok: false, json: async () => ({}) })));
+    ok('popup sign-in tokens: valid accepted; other client, expired, wrong scope, malformed rejected');
     for (const f of ['', '-wal', '-shm']) try { fs2.unlinkSync(process.env.DB_PATH + f); } catch {}
   })().catch(e => { console.error(e); process.exit(1); });
   var fs2 = require('node:fs'); }

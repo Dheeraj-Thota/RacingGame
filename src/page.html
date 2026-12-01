@@ -11,11 +11,34 @@ a{color:inherit;text-underline-offset:3px}
 .muted{color:var(--muted)}.acc{color:var(--accent)}.red{color:var(--red)}.amb{color:var(--amber)}
 /* ASCII frames: four text edges drawn around .box, sized by CSS so they fit any width */
 .box{position:relative;padding:calc(var(--lh)*1em) 2ch;margin:0 0 calc(var(--lh)*1em)}
-.box>.fr{position:absolute;color:var(--line);pointer-events:none;white-space:pre;overflow:hidden;line-height:var(--lh);user-select:none}
-.box>.fr-t,.box>.fr-b{left:0;right:0;height:calc(var(--lh)*1em)}.box>.fr-t{top:0}.box>.fr-b{bottom:0}
-.box>.fr-l,.box>.fr-r{top:calc(var(--lh)*1em);bottom:calc(var(--lh)*1em);width:1ch}.box>.fr-l{left:0}.box>.fr-r{right:0}
-.box>.fr-c{width:1ch;height:calc(var(--lh)*1em);background:var(--bg)}.fr-c1{left:auto;right:0;top:0}.fr-c2{right:0;bottom:0}
-.box>.fr-t b{color:var(--accent);font-weight:normal;background:var(--bg)}
+:is(.box,.abtn)>.fr{position:absolute;color:var(--fc,var(--line));pointer-events:none;white-space:pre;overflow:hidden;line-height:var(--lh);user-select:none}
+:is(.box,.abtn)>.fr-t,:is(.box,.abtn)>.fr-b{left:0;right:0;height:calc(var(--lh)*1em)}:is(.box,.abtn)>.fr-t{top:0}:is(.box,.abtn)>.fr-b{bottom:0}
+:is(.box,.abtn)>.fr-l,:is(.box,.abtn)>.fr-r{top:calc(var(--lh)*1em);bottom:calc(var(--lh)*1em);width:1ch}:is(.box,.abtn)>.fr-l{left:0}:is(.box,.abtn)>.fr-r{right:0}
+:is(.box,.abtn)>.fr-c{width:1ch;height:calc(var(--lh)*1em);background:var(--fbg,var(--bg))}.fr-c1{left:auto;right:0;top:0}.fr-c2{right:0;bottom:0}
+:is(.box,.abtn)>.fr-t b{color:var(--accent);font-weight:normal;background:var(--fbg,var(--bg))}
+/* ASCII buttons: frame drawn from characters (frames()), glow and moving chevrons on hover */
+button.abtn{position:relative;display:block;width:100%;text-align:left;padding:calc(var(--lh)*1em) 2ch;line-height:var(--lh);white-space:normal;--fc:var(--line);transition:color .15s,text-shadow .15s}
+button.abtn:before,button.abtn:after{content:none}
+button.abtn:hover:not(:disabled),button.abtn:focus-visible{text-decoration:none;--fc:var(--accent);color:var(--accent);text-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}
+.abtn .ab-row{display:flex;align-items:center;gap:1.5ch;letter-spacing:.1em}
+.abtn .ab-main{flex:1}
+.abtn .ab-sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:.78em;letter-spacing:.08em;margin-top:1px;text-shadow:none}
+.abtn .ab-go{display:inline-flex;letter-spacing:0;color:var(--accent)}
+.abtn .ab-go i{font-style:normal;opacity:.25;animation:abgo 1.4s infinite}.abtn .ab-go i:nth-child(2){animation-delay:.18s}.abtn .ab-go i:nth-child(3){animation-delay:.36s}
+.abtn:hover .ab-go i,.abtn:focus-visible .ab-go i{animation-duration:.7s}
+@keyframes abgo{0%,100%{opacity:.25}35%{opacity:1}}
+/* The daily button's car: drives to the flag over a scrolling road, wheels spinning; faster on hover */
+/* The daily button's lane: an ASCII F1 car drives to a waving checkered flag (drawn by dailyLane() in client.js) */
+.abtn .ab-lane{display:block;contain:inline-size;margin:8px 0 0;white-space:pre;overflow:hidden;font-size:11px;line-height:1.15;font-weight:bold;letter-spacing:0;text-shadow:none;color:var(--accent)}
+.abtn .ab-lane .i{color:var(--ink);font-weight:normal}.abtn .ab-lane .m{color:var(--muted);font-weight:normal}.abtn .ab-lane .l{color:var(--line);font-weight:normal}
+@media(prefers-reduced-motion:reduce){.abtn .ab-go i{animation:none;opacity:.9}}
+.abtn.abig{--fc:color-mix(in srgb,var(--accent) 70%,var(--line));color:var(--accent);font-weight:bold;font-size:14px}
+.abtn.abig .ab-main{font-size:15px}
+.agoogle{display:inline-block;width:auto;min-width:34ch;font-size:12px;color:var(--ink)}
+.agoogle.abig2{font-size:13px;min-width:38ch}
+.agoogle .ab-g{width:16px;height:16px;display:block;flex:none}
+.abtn>.fr-t,.abtn>.fr-b{right:1ch!important}.abtn>.fr-c,.abtn>.fr-t b{background:none!important}#menu .abtn .fr b{color:var(--accent);min-width:0;font-size:inherit;text-align:left;font-weight:normal}
+#mAuth .agoogle{padding-top:calc(var(--lh)*.85em);padding-bottom:calc(var(--lh)*.85em)}
 /* Header */
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .logo{color:var(--ink);font-size:11px;line-height:1.05;letter-spacing:0;white-space:pre}.logo i{color:var(--red);font-style:normal}
@@ -35,7 +58,7 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;
 .racing .hud{display:block}
 #hudMain{left:10px;top:10px}#hudMain .big{font-size:34px;line-height:1;color:#fff}
 #map{right:10px;top:10px;font-size:9px;line-height:1}
-#hudCar{left:10px;bottom:22px}#delta{font-size:16px}#menu{position:absolute;right:14px;bottom:14px;z-index:3;background:#0b1011d8;padding:12px 16px 10px;min-width:300px;font-size:13px;line-height:1.5}#menu .mtitle{color:var(--accent);letter-spacing:.12em;font-size:11px;margin-bottom:4px}#menu .mrow{display:flex;align-items:center;gap:10px}#menu .mlab{color:var(--muted);width:6ch;font-size:11px}#menu b{color:#fff;font-weight:normal;min-width:15ch;text-align:center;font-size:15px}#menu .arrow{padding:2px 6px;color:var(--accent);font-size:16px}#menu .arrow:before,#menu .arrow:after{content:none}#mAssists{display:flex;flex-wrap:wrap;gap:4px 8px;max-width:330px}#menu .tog{font-size:11px;padding:1px 0;color:var(--muted)}#menu .tog.on{color:var(--accent)}#menu .mnote{color:var(--muted);font-size:11px;min-height:1.5em}#menu .mbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}#menu #mStart{order:-1;flex-basis:100%;background:var(--accent);color:#0b1011;padding:9px 14px;font-size:15px;letter-spacing:.06em;font-weight:bold;text-align:center;margin-bottom:2px}#menu #mStart:before,#menu #mStart:after{content:none}#menu #mStart:hover:not(:disabled),#menu #mStart:focus-visible{color:#0b1011;text-decoration:none;filter:brightness(1.12)}@media(max-width:700px){#menu{left:6px;bottom:6px;min-width:0;padding:8px 10px;font-size:11px}#menu b{font-size:12px;min-width:12ch}}#hudNext{left:50%;top:44px;transform:translateX(-50%);text-align:center;font-size:14px;line-height:1.2;padding:4px 12px}#hudNext:empty{display:none}#hudNext .arrow{font-size:20px;font-weight:bold;color:var(--accent)}#hudPed{right:10px;bottom:22px;text-align:right}
+#hudCar{left:10px;bottom:22px}#delta{font-size:16px}#menu{position:absolute;right:14px;bottom:14px;z-index:3;background:#0b1011d8;padding:12px 16px 10px;min-width:300px;font-size:13px;line-height:1.5}#menu .mtitle{color:var(--accent);letter-spacing:.12em;font-size:11px;margin-bottom:4px}#menu .mrow{display:flex;align-items:center;gap:10px}#menu .mlab{color:var(--muted);width:6ch;font-size:11px}#menu b{color:#fff;font-weight:normal;min-width:15ch;text-align:center;font-size:15px}#menu .arrow{padding:2px 6px;color:var(--accent);font-size:16px}#menu .arrow:before,#menu .arrow:after{content:none}#mAssists{display:flex;flex-wrap:wrap;gap:4px 8px;max-width:330px}#menu .tog{font-size:11px;padding:1px 0;color:var(--muted)}#menu .tog.on{color:var(--accent)}#menu .mnote{color:var(--muted);font-size:11px;min-height:1.5em}#menu .mbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}#menu #mStart{order:-1;flex-basis:100%;margin:2px 0 0}#menu{max-width:540px}@media(max-width:1100px){body:not(.racing) #menu{max-width:none}}@media(max-width:700px){#menu{left:6px;bottom:6px;min-width:0;padding:8px 10px;font-size:11px}#menu b{font-size:12px;min-width:12ch}}#hudNext{left:50%;top:44px;transform:translateX(-50%);text-align:center;font-size:14px;line-height:1.2;padding:4px 12px}#hudNext:empty{display:none}#hudNext .arrow{font-size:20px;font-weight:bold;color:var(--accent)}#hudPed{right:10px;bottom:22px;text-align:right}
 #cue{position:absolute;left:50%;top:10px;transform:translateX(-50%);color:var(--red);font-weight:bold;background:#0b1011e0;padding:3px 9px;pointer-events:none;white-space:pre}
 #cue:empty{display:none}
 #progress{position:absolute;bottom:0;left:0;right:0;display:none;color:var(--accent);font-size:10px;line-height:1;white-space:pre;overflow:hidden;background:#0b1011c0}
@@ -88,7 +111,7 @@ body:not(.racing) #reset{display:none}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr) 250px}}
 @media(max-width:700px){main{padding:10px}.layout{display:block}.racing main{max-width:100%}.hud{font-size:9px}#hudMain .big{font-size:22px}#map{font-size:6px}.logo{font-size:6px}}
 @media(pointer:coarse){.racing .touchbar{display:flex}}
-.box[hidden]{display:none}#mName{background:transparent;border:0;border-bottom:1px dashed var(--muted);color:var(--ink);font:inherit;width:190px;padding:1px 2px;outline:none}#mName:focus{border-bottom-color:var(--accent)}#mAuthRow{min-height:44px;align-items:center}#mAuth{display:inline-flex;align-items:center;gap:10px;min-height:40px}#mAuth iframe{color-scheme:light}#gsiBtn{display:inline-block;line-height:0}#mAuth .muted{color:var(--muted)}.claim{margin:12px 0 6px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.claimline{font-size:1.15em}#claimBtn{min-height:44px}#mAuth .linkish{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}#ghostPick button{margin:0 6px 4px 0}.box[hidden],.mrow[hidden]{display:none}#results{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start}
+.box[hidden]{display:none}#mName{background:transparent;border:0;border-bottom:1px dashed var(--muted);color:var(--ink);font:inherit;width:190px;padding:1px 2px;outline:none}#mName:focus{border-bottom-color:var(--accent)}#mAuthRow{min-height:44px;align-items:center}#mAuth{display:inline-flex;align-items:center;gap:10px;min-height:40px}#mAuthRow .mlab{align-self:center}#mAuth .muted{color:var(--muted)}.claim{margin:12px 0 6px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.claimline{font-size:1.15em}#claimBtn{margin:4px 0 2px}#mAuth .linkish{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}#ghostPick button{margin:0 6px 4px 0}.box[hidden],.mrow[hidden]{display:none}#results{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start}
 #results[hidden]{display:none}
 #results .res{width:100%;max-width:640px;padding:36px 18px 60px;font-family:var(--mono);color:var(--ink)}
 .res .box{font-size:12.5px;line-height:var(--lh)}
@@ -126,7 +149,7 @@ body:not(.racing) #reset{display:none}
 <div class="mrow"><span class="mlab">CAR</span><button class="arrow" id="mCarPrev" aria-label="Previous car">&lt;</button><b id="mCar">FORMULA '86</b><button class="arrow" id="mCarNext" aria-label="Next car">&gt;</button></div>
 <div class="mrow"><span class="mlab">PAINT</span><button class="arrow" id="mPaintPrev" aria-label="Previous paint">&lt;</button><b id="mPaint">WHITE</b><button class="arrow" id="mPaintNext" aria-label="Next paint">&gt;</button></div>
 <div class="mrow"><span class="mlab">AIDS</span><span id="mAssists"></span></div><div class="mrow"><span class="mlab"></span><button class="tog on" id="mDrift">DRIFT SETUP</button><button class="tog" id="mDefault">DEFAULTS</button></div><div class="mnote" id="mNote"></div>
-<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="primary" id="mStart">RACE TODAY'S SECTOR &gt;</button></div></div>
+<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="abtn abig" id="mStart" data-title="DAILY" data-fh="="><span class="ab-row"><span class="ab-main">&gt; RACE TODAY'S SECTOR</span><span class="ab-go" aria-hidden="true"><i>&gt;</i><i>&gt;</i><i>&gt;</i></span></span><span class="ab-sub" id="mStartSub"></span><span class="ab-lane" id="mStartLane" aria-hidden="true"></span></button></div></div>
 <span id="cue"></span><pre class="hud" id="hudNext" aria-label="Next corner"></pre><div id="progress"></div><pre hidden id="raceCountdown"></pre></div>
 <div id="results" hidden role="dialog" aria-modal="true" aria-label="Results"><div class="res" id="resBody"></div></div>
 <div class="box lobbyonly" data-title="RESULT" id="overlayBox"><div id="overlay"><div class="dialog"><div class="eyebrow" id="overlayTag"></div><h2 id="overlayTitle"></h2><p id="overlayDesc"></p><pre id="resultCard"></pre></div><input hidden id="name"/><button hidden id="practice"></button><button hidden id="lap"></button><button hidden id="start"></button></div></div>

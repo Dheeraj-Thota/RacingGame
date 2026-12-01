@@ -11,11 +11,34 @@ a{color:inherit;text-underline-offset:3px}
 .muted{color:var(--muted)}.acc{color:var(--accent)}.red{color:var(--red)}.amb{color:var(--amber)}
 /* ASCII frames: four text edges drawn around .box, sized by CSS so they fit any width */
 .box{position:relative;padding:calc(var(--lh)*1em) 2ch;margin:0 0 calc(var(--lh)*1em)}
-.box>.fr{position:absolute;color:var(--line);pointer-events:none;white-space:pre;overflow:hidden;line-height:var(--lh);user-select:none}
-.box>.fr-t,.box>.fr-b{left:0;right:0;height:calc(var(--lh)*1em)}.box>.fr-t{top:0}.box>.fr-b{bottom:0}
-.box>.fr-l,.box>.fr-r{top:calc(var(--lh)*1em);bottom:calc(var(--lh)*1em);width:1ch}.box>.fr-l{left:0}.box>.fr-r{right:0}
-.box>.fr-c{width:1ch;height:calc(var(--lh)*1em);background:var(--bg)}.fr-c1{left:auto;right:0;top:0}.fr-c2{right:0;bottom:0}
-.box>.fr-t b{color:var(--accent);font-weight:normal;background:var(--bg)}
+:is(.box,.abtn)>.fr{position:absolute;color:var(--fc,var(--line));pointer-events:none;white-space:pre;overflow:hidden;line-height:var(--lh);user-select:none}
+:is(.box,.abtn)>.fr-t,:is(.box,.abtn)>.fr-b{left:0;right:0;height:calc(var(--lh)*1em)}:is(.box,.abtn)>.fr-t{top:0}:is(.box,.abtn)>.fr-b{bottom:0}
+:is(.box,.abtn)>.fr-l,:is(.box,.abtn)>.fr-r{top:calc(var(--lh)*1em);bottom:calc(var(--lh)*1em);width:1ch}:is(.box,.abtn)>.fr-l{left:0}:is(.box,.abtn)>.fr-r{right:0}
+:is(.box,.abtn)>.fr-c{width:1ch;height:calc(var(--lh)*1em);background:var(--fbg,var(--bg))}.fr-c1{left:auto;right:0;top:0}.fr-c2{right:0;bottom:0}
+:is(.box,.abtn)>.fr-t b{color:var(--accent);font-weight:normal;background:var(--fbg,var(--bg))}
+/* ASCII buttons: frame drawn from characters (frames()), glow and moving chevrons on hover */
+button.abtn{position:relative;display:block;width:100%;text-align:left;padding:calc(var(--lh)*1em) 2ch;line-height:var(--lh);white-space:normal;--fc:var(--line);transition:color .15s,text-shadow .15s}
+button.abtn:before,button.abtn:after{content:none}
+button.abtn:hover:not(:disabled),button.abtn:focus-visible{text-decoration:none;--fc:var(--accent);color:var(--accent);text-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}
+.abtn .ab-row{display:flex;align-items:center;gap:1.5ch;letter-spacing:.1em}
+.abtn .ab-main{flex:1}
+.abtn .ab-sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:.78em;letter-spacing:.08em;margin-top:1px;text-shadow:none}
+.abtn .ab-go{display:inline-flex;letter-spacing:0;color:var(--accent)}
+.abtn .ab-go i{font-style:normal;opacity:.25;animation:abgo 1.4s infinite}.abtn .ab-go i:nth-child(2){animation-delay:.18s}.abtn .ab-go i:nth-child(3){animation-delay:.36s}
+.abtn:hover .ab-go i,.abtn:focus-visible .ab-go i{animation-duration:.7s}
+@keyframes abgo{0%,100%{opacity:.25}35%{opacity:1}}
+/* The daily button's car: drives to the flag over a scrolling road, wheels spinning; faster on hover */
+/* The daily button's lane: an ASCII F1 car drives to a waving checkered flag (drawn by dailyLane() in client.js) */
+.abtn .ab-lane{display:block;contain:inline-size;margin:8px 0 0;white-space:pre;overflow:hidden;font-size:11px;line-height:1.15;font-weight:bold;letter-spacing:0;text-shadow:none;color:var(--accent)}
+.abtn .ab-lane .i{color:var(--ink);font-weight:normal}.abtn .ab-lane .m{color:var(--muted);font-weight:normal}.abtn .ab-lane .l{color:var(--line);font-weight:normal}
+@media(prefers-reduced-motion:reduce){.abtn .ab-go i{animation:none;opacity:.9}}
+.abtn.abig{--fc:color-mix(in srgb,var(--accent) 70%,var(--line));color:var(--accent);font-weight:bold;font-size:14px}
+.abtn.abig .ab-main{font-size:15px}
+.agoogle{display:inline-block;width:auto;min-width:34ch;font-size:12px;color:var(--ink)}
+.agoogle.abig2{font-size:13px;min-width:38ch}
+.agoogle .ab-g{width:16px;height:16px;display:block;flex:none}
+.abtn>.fr-t,.abtn>.fr-b{right:1ch!important}.abtn>.fr-c,.abtn>.fr-t b{background:none!important}#menu .abtn .fr b{color:var(--accent);min-width:0;font-size:inherit;text-align:left;font-weight:normal}
+#mAuth .agoogle{padding-top:calc(var(--lh)*.85em);padding-bottom:calc(var(--lh)*.85em)}
 /* Header */
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .logo{color:var(--ink);font-size:11px;line-height:1.05;letter-spacing:0;white-space:pre}.logo i{color:var(--red);font-style:normal}
@@ -35,7 +58,7 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;
 .racing .hud{display:block}
 #hudMain{left:10px;top:10px}#hudMain .big{font-size:34px;line-height:1;color:#fff}
 #map{right:10px;top:10px;font-size:9px;line-height:1}
-#hudCar{left:10px;bottom:22px}#delta{font-size:16px}#menu{position:absolute;right:14px;bottom:14px;z-index:3;background:#0b1011d8;padding:12px 16px 10px;min-width:300px;font-size:13px;line-height:1.5}#menu .mtitle{color:var(--accent);letter-spacing:.12em;font-size:11px;margin-bottom:4px}#menu .mrow{display:flex;align-items:center;gap:10px}#menu .mlab{color:var(--muted);width:6ch;font-size:11px}#menu b{color:#fff;font-weight:normal;min-width:15ch;text-align:center;font-size:15px}#menu .arrow{padding:2px 6px;color:var(--accent);font-size:16px}#menu .arrow:before,#menu .arrow:after{content:none}#mAssists{display:flex;flex-wrap:wrap;gap:4px 8px;max-width:330px}#menu .tog{font-size:11px;padding:1px 0;color:var(--muted)}#menu .tog.on{color:var(--accent)}#menu .mnote{color:var(--muted);font-size:11px;min-height:1.5em}#menu .mbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}#menu #mStart{order:-1;flex-basis:100%;background:var(--accent);color:#0b1011;padding:9px 14px;font-size:15px;letter-spacing:.06em;font-weight:bold;text-align:center;margin-bottom:2px}#menu #mStart:before,#menu #mStart:after{content:none}#menu #mStart:hover:not(:disabled),#menu #mStart:focus-visible{color:#0b1011;text-decoration:none;filter:brightness(1.12)}@media(max-width:700px){#menu{left:6px;bottom:6px;min-width:0;padding:8px 10px;font-size:11px}#menu b{font-size:12px;min-width:12ch}}#hudNext{left:50%;top:44px;transform:translateX(-50%);text-align:center;font-size:14px;line-height:1.2;padding:4px 12px}#hudNext:empty{display:none}#hudNext .arrow{font-size:20px;font-weight:bold;color:var(--accent)}#hudPed{right:10px;bottom:22px;text-align:right}
+#hudCar{left:10px;bottom:22px}#delta{font-size:16px}#menu{position:absolute;right:14px;bottom:14px;z-index:3;background:#0b1011d8;padding:12px 16px 10px;min-width:300px;font-size:13px;line-height:1.5}#menu .mtitle{color:var(--accent);letter-spacing:.12em;font-size:11px;margin-bottom:4px}#menu .mrow{display:flex;align-items:center;gap:10px}#menu .mlab{color:var(--muted);width:6ch;font-size:11px}#menu b{color:#fff;font-weight:normal;min-width:15ch;text-align:center;font-size:15px}#menu .arrow{padding:2px 6px;color:var(--accent);font-size:16px}#menu .arrow:before,#menu .arrow:after{content:none}#mAssists{display:flex;flex-wrap:wrap;gap:4px 8px;max-width:330px}#menu .tog{font-size:11px;padding:1px 0;color:var(--muted)}#menu .tog.on{color:var(--accent)}#menu .mnote{color:var(--muted);font-size:11px;min-height:1.5em}#menu .mbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}#menu #mStart{order:-1;flex-basis:100%;margin:2px 0 0}#menu{max-width:540px}@media(max-width:1100px){body:not(.racing) #menu{max-width:none}}@media(max-width:700px){#menu{left:6px;bottom:6px;min-width:0;padding:8px 10px;font-size:11px}#menu b{font-size:12px;min-width:12ch}}#hudNext{left:50%;top:44px;transform:translateX(-50%);text-align:center;font-size:14px;line-height:1.2;padding:4px 12px}#hudNext:empty{display:none}#hudNext .arrow{font-size:20px;font-weight:bold;color:var(--accent)}#hudPed{right:10px;bottom:22px;text-align:right}
 #cue{position:absolute;left:50%;top:10px;transform:translateX(-50%);color:var(--red);font-weight:bold;background:#0b1011e0;padding:3px 9px;pointer-events:none;white-space:pre}
 #cue:empty{display:none}
 #progress{position:absolute;bottom:0;left:0;right:0;display:none;color:var(--accent);font-size:10px;line-height:1;white-space:pre;overflow:hidden;background:#0b1011c0}
@@ -88,7 +111,7 @@ body:not(.racing) #reset{display:none}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr) 250px}}
 @media(max-width:700px){main{padding:10px}.layout{display:block}.racing main{max-width:100%}.hud{font-size:9px}#hudMain .big{font-size:22px}#map{font-size:6px}.logo{font-size:6px}}
 @media(pointer:coarse){.racing .touchbar{display:flex}}
-.box[hidden]{display:none}#mName{background:transparent;border:0;border-bottom:1px dashed var(--muted);color:var(--ink);font:inherit;width:190px;padding:1px 2px;outline:none}#mName:focus{border-bottom-color:var(--accent)}#mAuthRow{min-height:44px;align-items:center}#mAuth{display:inline-flex;align-items:center;gap:10px;min-height:40px}#mAuth iframe{color-scheme:light}#gsiBtn{display:inline-block;line-height:0}#mAuth .muted{color:var(--muted)}.claim{margin:12px 0 6px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.claimline{font-size:1.15em}#claimBtn{min-height:44px}#mAuth .linkish{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}#ghostPick button{margin:0 6px 4px 0}.box[hidden],.mrow[hidden]{display:none}#results{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start}
+.box[hidden]{display:none}#mName{background:transparent;border:0;border-bottom:1px dashed var(--muted);color:var(--ink);font:inherit;width:190px;padding:1px 2px;outline:none}#mName:focus{border-bottom-color:var(--accent)}#mAuthRow{min-height:44px;align-items:center}#mAuth{display:inline-flex;align-items:center;gap:10px;min-height:40px}#mAuthRow .mlab{align-self:center}#mAuth .muted{color:var(--muted)}.claim{margin:12px 0 6px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.claimline{font-size:1.15em}#claimBtn{margin:4px 0 2px}#mAuth .linkish{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}#ghostPick button{margin:0 6px 4px 0}.box[hidden],.mrow[hidden]{display:none}#results{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start}
 #results[hidden]{display:none}
 #results .res{width:100%;max-width:640px;padding:36px 18px 60px;font-family:var(--mono);color:var(--ink)}
 .res .box{font-size:12.5px;line-height:var(--lh)}
@@ -126,7 +149,7 @@ body:not(.racing) #reset{display:none}
 <div class="mrow"><span class="mlab">CAR</span><button class="arrow" id="mCarPrev" aria-label="Previous car">&lt;</button><b id="mCar">FORMULA '86</b><button class="arrow" id="mCarNext" aria-label="Next car">&gt;</button></div>
 <div class="mrow"><span class="mlab">PAINT</span><button class="arrow" id="mPaintPrev" aria-label="Previous paint">&lt;</button><b id="mPaint">WHITE</b><button class="arrow" id="mPaintNext" aria-label="Next paint">&gt;</button></div>
 <div class="mrow"><span class="mlab">AIDS</span><span id="mAssists"></span></div><div class="mrow"><span class="mlab"></span><button class="tog on" id="mDrift">DRIFT SETUP</button><button class="tog" id="mDefault">DEFAULTS</button></div><div class="mnote" id="mNote"></div>
-<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="primary" id="mStart">RACE TODAY'S SECTOR &gt;</button></div></div>
+<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="abtn abig" id="mStart" data-title="DAILY" data-fh="="><span class="ab-row"><span class="ab-main">&gt; RACE TODAY'S SECTOR</span><span class="ab-go" aria-hidden="true"><i>&gt;</i><i>&gt;</i><i>&gt;</i></span></span><span class="ab-sub" id="mStartSub"></span><span class="ab-lane" id="mStartLane" aria-hidden="true"></span></button></div></div>
 <span id="cue"></span><pre class="hud" id="hudNext" aria-label="Next corner"></pre><div id="progress"></div><pre hidden id="raceCountdown"></pre></div>
 <div id="results" hidden role="dialog" aria-modal="true" aria-label="Results"><div class="res" id="resBody"></div></div>
 <div class="box lobbyonly" data-title="RESULT" id="overlayBox"><div id="overlay"><div class="dialog"><div class="eyebrow" id="overlayTag"></div><h2 id="overlayTitle"></h2><p id="overlayDesc"></p><pre id="resultCard"></pre></div><input hidden id="name"/><button hidden id="practice"></button><button hidden id="lap"></button><button hidden id="start"></button></div></div>
@@ -844,9 +867,9 @@ const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 const padS=(x,n)=>String(x).padStart(n),padE=(x,n)=>{x=String(x);return x.length>n?x.slice(0,n-1)+'~':x.padEnd(n);};
 const span=(cls,t)=>`<span class="${cls}">${esc(t)}</span>`;
 const ramp10=' .:-=+*#%@';
-function frames(){for(const box of document.querySelectorAll('.box')){if(box.querySelector('.fr'))continue;const title=box.dataset.title||'';
+function frames(){for(const box of document.querySelectorAll('.box,.abtn')){if(box.querySelector(':scope>.fr'))continue;const title=box.dataset.title||'',h=box.dataset.fh||'-',v=box.dataset.fv||'|';
  const mk=(cls,html)=>{const e=document.createElement('span');e.className='fr '+cls;e.setAttribute('aria-hidden','true');e.innerHTML=html;box.prepend(e);};
- const dash='-'.repeat(600);mk('fr-t','+--'+(title?'[ <b>'+esc(title)+'</b> ]':'')+dash);mk('fr-b','+'+dash);mk('fr-l','|\n'.repeat(300));mk('fr-r','|\n'.repeat(300));mk('fr-c fr-c1','+');mk('fr-c fr-c2','+');}}
+ const dash=h.repeat(600);mk('fr-t','+'+h+h+(title?'[ <b>'+esc(title)+'</b> ]':'')+dash);mk('fr-b','+'+dash);mk('fr-l',(v+'\n').repeat(300));mk('fr-r',(v+'\n').repeat(300));mk('fr-c fr-c1','+');mk('fr-c fr-c2','+');}}
 const TRACK_NAME='Nürburgring Nordschleife';function sectorName(c){return TRACK_NAME;}
 
 // HUD -------------------------------------------------------------
@@ -924,7 +947,7 @@ function specSheet(){const C=Race.spec(carBody),pk=Math.max(...C.torque.map(([r,
 function resultCard(st,c){if(!st)return '';const W=34,row=(k,val)=>'| '+padE(k,10)+padE(val,W-14)+' |',line='+'+'-'.repeat(W-2)+'+';
  return [line,row('RUN',(c.practiceOnly?'FULL LAP · 20.8 km':'SECTOR '+c.number)),row('CAR',c.carName||''),...(c.practiceOnly?[]:[row('',c.name)]),row('TIME',st.time!=null?time(st.time):'DNF'),row('PENALTY','+'+st.penalty.toFixed(1)+' s'),row('CONTACTS',String(st.collisions)),row('TOP SPEED',(st.maxSpeed*3.6).toFixed(0)+' km/h'),...(st.driftBest>20?[row('BEST DRIFT',String(Math.round(st.driftBest)))]:[]),line].join('\n');}
 function updateLobby(){routeArt();sectorList();
- $('stageMode').textContent='DAILY / '+String(challenge.number).padStart(2,'0');$('dailyLabel').textContent='Daily time trial · '+challenge.day;$('sectorTitle').textContent='Nürburgring Nordschleife';
+ $('stageMode').textContent='DAILY / '+String(challenge.number).padStart(2,'0');$('mStartSub').textContent=`S${String(challenge.number).padStart(2,'0')} · ${challenge.name.toUpperCase()} · ${(challenge.length/1000).toFixed(2)} KM`;$('dailyLabel').textContent='Daily time trial · '+challenge.day;$('sectorTitle').textContent='Nürburgring Nordschleife';
  $('sectorLabel').textContent=`Sector ${String(challenge.number).padStart(2,'0')} of ${Race.sectors.length} · ${challenge.name} · ${(challenge.length/1000).toFixed(2)} km · rolling start ${Math.round(challenge.rolling*3.6)} km/h · dry · daily car ${challenge.carName}`;
  $('netLabel').textContent='';document.body.classList.remove('racing');$('overlay').hidden=false;
  $('overlayTag').textContent=attempt?'Daily challenge complete':'Daily challenge';$('overlayTitle').textContent=attempt?(attempt.status==='finished'?time(attempt.time):'Attempt used'):'Today’s race';$('overlayDesc').textContent=attempt?(attempt.guest?(auth.signedIn?'Guest run: in today\'s field, not on the leaderboard. Practice is unlimited.':'Your run is in today\'s field. Sign in to claim your leaderboard spot.'):'Your daily score is locked. Practice is unlimited.'):'One ranked attempt. Fastest time wins. Practice runs never count.';
@@ -936,12 +959,20 @@ let auth={required:false,signedIn:true,clientId:null,guest:false};
 // with it: claim today's finished guest run, or sign out.
 function drawAuth(){const row=$('mAuthRow'),box=$('mAuth'),claimable=attempt?.guest&&attempt.status==='finished';row.hidden=!(online&&auth.required&&(auth.signedIn||claimable));if(row.hidden)return;
  if(auth.signedIn){const done=attempt&&attempt.status!=='running';box.innerHTML=`<span class="acc">signed in</span>${done?' · today\'s run done':''} <button class="tog" id="signOut">SIGN OUT</button>`;$('signOut').onclick=async()=>{try{await api('auth/logout',{});}catch{}refreshDaily();};return;}
- box.innerHTML='<span id="gsiBtn"></span><span class="muted">claim your leaderboard spot</span>';gsiButton($('gsiBtn'));}
+ box.innerHTML=googleButton('gsiBtn')+'<span class="muted">claim your spot</span>';bindGoogle($('gsiBtn'));}
 let gsiP=null;const loadGsi=()=>gsiP||(gsiP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=ok;sc.onerror=()=>{gsiP=null;no();};document.head.append(sc);}));
-function gsiButton(el,big){if(!el||!auth.clientId)return;loadGsi().then(()=>{google.accounts.id.initialize({client_id:auth.clientId,callback:onSignIn});google.accounts.id.renderButton(el,{theme:'filled_black',size:big?'large':'small',text:'signin_with',shape:'rectangular'});}).catch(()=>{el.textContent='Sign-in unavailable';});}
-// Signing in claims today's finished guest run on the server; the results reopen with the new leaderboard place.
-async function onSignIn(r){const inRes=!$('results').hidden,say=t=>{const n=inRes?$('resNote'):$('mNote');if(n)n.textContent=t;};
- try{const d=await api('auth/google',{credential:r.credential});await refreshDaily();const cl=d.claim;
+// Google's four-colour mark, unmodified (their branding rules allow a custom button that carries it), drawn inline.
+const G_MARK='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`);
+const googleButton=(id,big)=>`<button type="button" class="abtn agoogle${big?' abig2':''}" id="${id}"><span class="ab-row"><img class="ab-g" src="${G_MARK}" alt="" width="16" height="16"><span class="ab-main">SIGN IN WITH GOOGLE</span><span class="ab-go" aria-hidden="true"><i>-</i><i>-</i><i>&gt;</i></span></span></button>`;
+// Popup sign-in. The popup must open inside the click, so the library is loaded as soon as the button is drawn.
+let tokenClient=null;
+function bindGoogle(el){if(!el)return;frames();if(!auth.clientId){el.disabled=true;return;}loadGsi().catch(()=>{});
+ el.onclick=()=>{const say=t=>{const n=!$('results').hidden?$('resNote'):$('mNote');if(n)n.textContent=t;};
+  if(!window.google?.accounts?.oauth2){say('Sign-in is still loading. Try again in a moment.');loadGsi().catch(()=>say('Sign-in unavailable. Check your connection.'));return;}
+  tokenClient??=google.accounts.oauth2.initTokenClient({client_id:auth.clientId,scope:'openid',callback:r=>{if(r&&r.access_token)onSignIn({access_token:r.access_token});else say('Sign-in was cancelled.');},error_callback:e=>{if(e&&e.type!=='popup_closed')say('Sign-in failed. Please try again.');}});
+  tokenClient.requestAccessToken({prompt:''});};}
+async function onSignIn(body){const inRes=!$('results').hidden,say=t=>{const n=inRes?$('resNote'):$('mNote');if(n)n.textContent=t;};
+ try{const d=await api('auth/google',body);await refreshDaily();const cl=d.claim;
   if(cl&&cl.claimed){latestResult=attempt;if(inRes)showResults(true);say('Claimed. You are on today\'s leaderboard.');}
   else say(cl?cl.reason:'Signed in. Your daily runs now go straight onto the leaderboard.');}catch(e){say(e.message);}}
 async function refreshDaily(){try{const data=await api('daily');if(active||startPending)return;leaderboard=data.leaderboard;attempt=data.attempt;auth=data.auth||auth;updateLobby();drawAuth();if(ghostPick!=='best')loadRemoteGhost();}catch{}}
@@ -1049,7 +1080,7 @@ function showResults(isRanked){lastResultsRanked=isRanked;sendEvent('results_vie
  let head=`<div class="muted">${sector}</div>`;
  if(!done)head+=`<pre class="bigascii" style="color:var(--red)">${resGlyphs('DNF')}</pre><div>${esc(latestResult?.reason||'Run ended')}</div>`;
  else if(you&&you.guest){head+=`<pre class="bigtime" style="margin-top:14px">${resGlyphs(time(latestResult.time))}</pre>`;
-  if(auth.required&&!auth.signedIn)head+=`<div class="claim"><div class="claimline">You'd be ${span('acc','P'+you.wouldBe)} of ${lb.total+1}. Sign in to claim it.</div><div id="claimBtn"></div><div class="muted">Only an anonymous account ID is stored, never your email.</div></div>`;
+  if(auth.required&&!auth.signedIn)head+=`<div class="claim"><div class="claimline">You'd be ${span('acc','P'+you.wouldBe)} of ${lb.total+1}. Sign in to claim it.</div>${googleButton('claimBtn',true)}<div class="muted">Google shares only an anonymous account ID with Hyzoom, never your email.</div></div>`;
   else head+=`<div class="muted">guest run · not on the leaderboard (would be P${you.wouldBe})</div>`;
   head+=you.percentile==null?`<div>First finisher today.</div>`:`<div>faster than ${span('acc',you.percentile.toFixed(1)+'%')} of ${F?.count||lb.total} drivers today</div>`;
   if(lb.total)head+=`<div class="muted">${you.delta<0?'-':'+'}${Math.abs(you.delta).toFixed(3)} s to P1${F?.median!=null?` · ${latestResult.time<=F.median?'-':'+'}${Math.abs(latestResult.time-F.median).toFixed(3)} s to the median`:''}</div>`;}
@@ -1070,8 +1101,8 @@ function showResults(isRanked){lastResultsRanked=isRanked;sendEvent('results_vie
  const acts=[];if(isRanked&&done){acts.push('<button class="rbtn on" data-a="challenge">CHALLENGE A FRIEND</button>','<button class="rbtn" data-a="share">SHARE RESULT</button>');}
  if(!isRanked)acts.push('<button class="rbtn on" data-a="again">RACE AGAIN</button>');if(lastRun?.inputs?.length)acts.push('<button class="rbtn" data-a="replay">WATCH REPLAY</button>');if(isRanked&&done&&online&&you&&(you.guest?lb.total>0:you.rank>1))acts.push('<button class="rbtn" data-a="p1">WATCH P1</button>');acts.push('<button class="rbtn" data-a="close">BACK TO GARAGE</button>');
  o.push(`<div class="acts">${acts.join('')}</div><div class="note" id="resNote"></div>`);
- R.innerHTML=o.join('');frames();if($('claimBtn'))gsiButton($('claimBtn'),true);for(const b of R.querySelectorAll('button'))b.onclick=()=>{const a=b.dataset.a;if(a==='close')closeResults();else if(a==='replay')watchMine();else if(a==='p1')watchP1();else if(a==='again'){closeResults();$(c.practiceOnly?'mLap':'mPractice').click();}else shareResult(a);};
- $('results').hidden=false;document.body.style.overflow='hidden';$('results').scrollTop=0;setTimeout(()=>R.querySelector('button')?.focus({preventScroll:true}),50);}
+ R.innerHTML=o.join('');frames();bindGoogle($('claimBtn'));for(const b of R.querySelectorAll('button[data-a]'))b.onclick=()=>{const a=b.dataset.a;if(a==='close')closeResults();else if(a==='replay')watchMine();else if(a==='p1')watchP1();else if(a==='again'){closeResults();$(c.practiceOnly?'mLap':'mPractice').click();}else shareResult(a);};
+ $('results').hidden=false;document.body.style.overflow='hidden';$('results').scrollTop=0;setTimeout(()=>R.querySelector('button[data-a]')?.focus({preventScroll:true}),50);}
 window.addEventListener('keydown',e=>{if(!$('results').hidden&&e.key==='Escape'){e.preventDefault();closeResults();}},true);
 // Live leaderboard: the server pushes at most one nudge every few seconds and says how widely to spread the refetch.
 // Nothing is fetched while racing or in a background tab. If the stream is refused (busy server), fall back to slow polling.
@@ -1085,6 +1116,35 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)pu
 // Start playable at once in local mode; the leaderboard server, when there is one, is joined in the background.
 async function init(){attempt=storage.get(challenge.id);practiceBest=storage.get('redline-practice-'+Race.VERSION)||{};$('mName').value=storage.get('redline-name')||'';raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;ready=true;frames();specSheet();updateLobby();drawGhostPick();
  if(location.protocol==='file:')return;try{const data=await api('daily');if(active||startPending)return;online=true;const changed=data.challenge.id!==challenge.id;challenge=data.challenge;attempt=data.attempt;leaderboard=data.leaderboard;auth=data.auth||auth;if(changed){raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;}updateLobby();drawAuth();drawGhostPick();if(ghostOn&&ghostPick!=='best')loadRemoteGhost();loadChallenge();goLive();sendVisit();}catch{online=false;}}
+// Daily button lane: an ASCII F1 car (big open wheels, rear wing, engine-cover hump, long nose) drives to a waving
+// checkered flag over a scrolling road. Drawn as text about 20 times a second while the lobby shows; faster on hover;
+// a still frame for reduced motion. The font shrinks on narrow screens so the whole car fits.
+const LANE_H=8,LANE_MIN_W=84,HUBS=['--','\\\\','||','//'];
+const laneCar=h=>[" ________            __.------._","|        |     _.-'           `.","|_ .----. _.-'                  \\   _/o \\    .----.",
+ "  / .--. \\______________________\\___/____\\__/ .--. \\_","  | ("+h+") ||    [=======]          |         | ("+h+") | \\",
+ "  \\ '--' /|                       |         \\ '--' /  \\___","   '----' \\_______________________|_________ '----' [=======>"];
+const LANE_CAR_W=Math.max(...laneCar('--').map(r=>r.length));
+let laneT=0,laneLast=0,laneHover=false,laneW=0,laneFrameAt=0;const laneReduced=matchMedia('(prefers-reduced-motion:reduce)');
+function laneSize(){const el=$('mStartLane');if(!el)return;el.style.fontSize='';const charW=()=>{const pr=document.createElement('span');pr.textContent='0'.repeat(20);el.append(pr);const w=pr.getBoundingClientRect().width/20;pr.remove();return w||6.6;};
+ const avail=el.clientWidth;let cw=charW();if(avail/cw<LANE_MIN_W){const fs=parseFloat(getComputedStyle(el).fontSize)||11;el.style.fontSize=Math.max(4.5,fs*avail/(cw*LANE_MIN_W)).toFixed(2)+'px';cw=charW();}
+ laneW=Math.max(20,Math.floor(avail/cw));}
+function laneFlag(t,flutter){const cols=8,out=Array.from({length:LANE_H},()=>Array(cols+1).fill(null));out[0][0]=['o','i'];for(let r=1;r<LANE_H;r++)out[r][0]=['|','i'];
+ const spd=flutter?7:3.2;for(let c=1;c<=cols;c++){const amp=Math.min(1,c/3),off=Math.round((Math.sin(c*.95-t*spd)+1)/2*amp);
+  for(let r=0;r<3;r++){const y=r+off;if(y<LANE_H-1)out[y][c]=(r+c)%2===0?['#','i']:[':','m'];}}return out;}
+function laneDraw(t){const el=$('mStartLane');if(!el)return;if(!laneW)laneSize();const W=laneW,H=LANE_H,g=Array.from({length:H},()=>Array(W).fill(null));
+ const put=(r,c,ch,cl)=>{if(c>=0&&c<W&&r>=0&&r<H)g[r][c]=[ch,cl];};
+ const still=laneReduced.matches,loop=5,ph=still?.5:(t%loop)/loop,start=-LANE_CAR_W-8,stop=Math.max(2,W-LANE_CAR_W-12);
+ let x=stop,vis=true;if(!still){if(ph<.78)x=start+(stop-start)*(ph/.78);else vis=ph<.94;}
+ const road=still?0:Math.floor(t*7)%3;for(let c=0;c<W;c++)if((c+road)%3===0)put(H-1,c,'-','l');
+ laneFlag(still?0:t,!still&&ph>=.7&&vis).forEach((row,r)=>row.forEach((v,c)=>{if(v)put(r,W-10+c,v[0],v[1]);}));
+ if(vis){const X=Math.round(x),rows=laneCar(HUBS[still?0:Math.floor(t*16)%4]);rows.forEach((s,r)=>{for(let c=0;c<s.length;c++)if(s[c]!==' ')put(r,X+c,s[c],'');});
+  if(!still&&ph<.78){const tr=Math.floor(t*10)%2?'- = -':'= - =';for(let c=0;c<tr.length;c++)if(tr[c]!==' ')put(4,X-7+c,tr[c],'l');}}
+ el.innerHTML=g.map(row=>row.map(v=>!v?' ':v[1]?`<span class="${v[1]}">${esc(v[0])}</span>`:esc(v[0])).join('')).join('\n');}
+function laneTick(now){requestAnimationFrame(laneTick);const btn=$('mStart');if(!btn||btn.hidden||active||document.hidden||!ready)return;
+ if(laneReduced.matches){if(!laneFrameAt){laneDraw(0);laneFrameAt=1;}return;}
+ const dt=Math.min(.1,(now-(laneLast||now))/1000);laneLast=now;laneT+=dt*(laneHover?2.8:1);if(now-laneFrameAt<48)return;laneFrameAt=now;laneDraw(laneT);}
+{const b=$('mStart');if(b){b.addEventListener('mouseenter',()=>laneHover=true);b.addEventListener('mouseleave',()=>laneHover=false);b.addEventListener('focus',()=>laneHover=true);b.addEventListener('blur',()=>laneHover=false);}
+ window.addEventListener('resize',()=>{laneW=0;laneFrameAt=0;});laneReduced.addEventListener?.('change',()=>{laneFrameAt=0;});requestAnimationFrame(laneTick);}
 // Sound: synthesised flat-six (firing frequency = rpm/60 x 3), wind, tyre scrub and kerb rumble.
 // Created on the first click (browsers only allow audio after a gesture). M mutes.
 let audio=null,soundOn=storage.get('redline-sound')!==false;
