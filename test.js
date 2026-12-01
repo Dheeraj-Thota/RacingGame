@@ -141,3 +141,50 @@ console.log('All tests passed');
     for (const f of ['', '-wal', '-shm']) try { fs2.unlinkSync(process.env.DB_PATH + f); } catch {}
   })().catch(e => { console.error(e); process.exit(1); });
   var fs2 = require('node:fs'); }
+
+// Race first (sign-in on): a visitor races as a guest with no sign-in. The guest time joins the field and the guest gets a
+// percentile and "would be" place; signing in afterwards claims the run onto the leaderboard. Limits key on the browser.
+{ const os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), { spawn } = require('node:child_process'), { DatabaseSync } = require('node:sqlite');
+  const dbPath = path.join(os.tmpdir(), 'hyzoom-guest-' + process.pid + '.sqlite'), keyFile = dbPath + '.jwks.json', port = 39000 + (process.pid % 1000), base = 'http://127.0.0.1:' + port;
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  fs.writeFileSync(keyFile, JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'k1' }] }));
+  const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), now = () => Math.floor(Date.now() / 1000);
+  const idToken = sub => { const h = b64({ alg: 'RS256', kid: 'k1' }), p = b64({ iss: 'https://accounts.google.com', aud: 'test-client', sub, iat: now(), exp: now() + 600 }); return h + '.' + p + '.' + crypto.sign('RSA-SHA256', Buffer.from(h + '.' + p), privateKey).toString('base64url'); };
+  const srv = spawn(process.execPath, ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: String(port), DB_PATH: dbPath, GOOGLE_CLIENT_ID: 'test-client', GOOGLE_JWKS_FILE: keyFile }, stdio: 'ignore' });
+  const jar = () => ({ c: '' }), call = async (j, p, data) => {
+    const r = await fetch(base + '/api/' + p, { method: data ? 'POST' : 'GET', headers: { cookie: j.c, ...(data ? { 'content-type': 'application/json' } : {}) }, body: data && JSON.stringify(data) });
+    for (const set of r.headers.getSetCookie()) { const kv = set.split(';')[0], k = kv.split('=')[0]; j.c = [...j.c.split('; ').filter(x => x && !x.startsWith(k + '=')), kv].join('; '); }
+    return { status: r.status, body: await r.json() }; };
+  const db = () => new DatabaseSync(dbPath), day = () => R.challenge().day;
+  const run = async (j, opts) => {
+    const s = await call(j, 'start', { day: day(), name: 'Tester', assists: {} }); if (s.status !== 200) return s;
+    const { inputs } = drive(s.body.challenge, road, opts), d = db(); d.prepare('UPDATE attempts SET started=? WHERE token=?').run(Date.now() - 3600e3, s.body.token); d.close();
+    return call(j, 'finish', { token: s.body.token, inputs }); };
+  (async () => {
+    for (let k = 0; k < 50; k++) { try { await fetch(base + '/healthz'); break; } catch { await new Promise(r => setTimeout(r, 100)); } }
+    assert.equal((await call(jar(), 'start', { day: day(), name: 'x', assists: {} })).status, 400, 'a daily start needs the browser id from page load');
+    // Alice signs in first and goes straight onto the leaderboard.
+    const a = jar(); await call(a, 'daily'); await call(a, 'auth/google', { credential: idToken('alice') });
+    assert.equal((await run(a)).body.leaderboard.you.rank, 1);
+    // A guest races with no sign-in at all.
+    const g = jar(), d0 = await call(g, 'daily'); assert.equal(d0.body.auth.signedIn, false);
+    const gr = await run(g, { digital: true }), lb = gr.body.leaderboard;
+    assert.equal(gr.body.attempt.status, 'finished'); assert.equal(gr.body.attempt.guest, true); assert.equal(gr.body.attempt.share, null);
+    assert.equal(lb.you.guest, true); assert.equal(lb.you.rank, null); assert.equal(lb.total, 1); assert(!lb.rows.some(r => r.you));
+    assert.equal(lb.field.count, 2); assert.equal(typeof lb.you.percentile, 'number'); assert.equal(lb.you.wouldBe, gr.body.attempt.time < lb.rows[0].time ? 1 : 2);
+    assert.equal((await call(a, 'daily')).body.leaderboard.field.count, 2, 'guest time is in the field everyone sees');
+    assert.equal((await call(g, 'ghost?which=leader')).status, 200, 'guest can race ghosts after their run');
+    assert.equal((await call(g, 'start', { day: day(), name: 'Again', assists: {} })).status, 409, 'one daily run per browser');
+    // Signing in claims the run.
+    const cl = await call(g, 'auth/google', { credential: idToken('gina') }); assert.equal(cl.body.claim.claimed, true);
+    const after = (await call(g, 'daily')).body; assert.equal(after.attempt.guest, false); assert(after.attempt.share);
+    assert.equal(after.leaderboard.total, 2); assert.equal(after.leaderboard.you.rank, lb.you.wouldBe); assert.equal(after.leaderboard.field.count, 2);
+    // A second guest run, claimed by an account that already raced today, stays a guest run.
+    const g2 = jar(); await call(g2, 'daily'); await run(g2);
+    const cl2 = await call(g2, 'auth/google', { credential: idToken('alice') }); assert.equal(cl2.body.claim.claimed, false);
+    const a2 = (await call(g2, 'daily')).body; assert.equal(a2.leaderboard.total, 2); assert.equal(a2.leaderboard.field.count, 3);
+    // Many players behind one IP (campus wifi): 40 browsers all race-start from 127.0.0.1 without hitting a limit.
+    let blocked = 0; for (let k = 0; k < 40; k++) { const j = jar(); await call(j, 'daily'); const s = await call(j, 'start', { day: day(), name: 'Student', assists: {} }); if (s.status !== 200) blocked++; }
+    assert.equal(blocked, 0, 'shared IP players are not blocked');
+    ok(`race first: guest ${gr.body.attempt.time.toFixed(3)} s in a field of ${lb.field.count} (faster than ${lb.you.percentile.toFixed(0)}%), claimed on sign-in as P${after.leaderboard.you.rank}; 40 players on one IP all started`);
+  })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => { srv.kill(); for (const f of ['', '-wal', '-shm', '.jwks.json']) try { fs.unlinkSync(dbPath + f); } catch {} }); }

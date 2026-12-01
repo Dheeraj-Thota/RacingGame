@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>Hyzoom — Daily race</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%230d1213%22/%3E%3Ctext x=%223%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%23ff6a58%22%3E%23%3C/text%3E%3C/svg%3E"/>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>Hyzoom — Daily Nürburgring time trial</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%230d1213%22/%3E%3Ctext x=%223%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%23ff6a58%22%3E%23%3C/text%3E%3C/svg%3E"/>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{--bg:#0d1213;--panel:#0d1213;--ink:#e5e6d9;--muted:#8f9d97;--accent:#d8f078;--red:#ff6a58;--amber:#f2c14e;--line:#4a5a52;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--lh:1.5}
@@ -25,7 +25,7 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;
 .headline h2{font-size:18px;line-height:1.25}.eyebrow{color:var(--muted);font-size:11px}
 .tag{color:var(--accent)}.tag:before{content:'[';color:var(--line)}.tag:after{content:']';color:var(--line)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
-.layout>section{min-width:0}
+.layout>section{min-width:0;grid-column:1;grid-row:1}.layout{grid-template-rows:auto 1fr}.layout>aside.side{grid-column:2;grid-row:1 / span 2}.layout>.side2{grid-column:1;grid-row:2;align-self:start}
 /* Stage */
 .stagebar{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;padding:0 0 4px}
 #stage{position:relative;aspect-ratio:16/9;overflow:hidden;background:#071014;outline:1px dashed var(--line);outline-offset:3px}
@@ -35,7 +35,7 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;
 .racing .hud{display:block}
 #hudMain{left:10px;top:10px}#hudMain .big{font-size:34px;line-height:1;color:#fff}
 #map{right:10px;top:10px;font-size:9px;line-height:1}
-#hudCar{left:10px;bottom:22px}#delta{font-size:16px}#menu{position:absolute;right:14px;bottom:14px;z-index:3;background:#0b1011d8;padding:12px 16px 10px;min-width:300px;font-size:13px;line-height:1.5}#menu .mtitle{color:var(--accent);letter-spacing:.12em;font-size:11px;margin-bottom:4px}#menu .mrow{display:flex;align-items:center;gap:10px}#menu .mlab{color:var(--muted);width:6ch;font-size:11px}#menu b{color:#fff;font-weight:normal;min-width:15ch;text-align:center;font-size:15px}#menu .arrow{padding:2px 6px;color:var(--accent);font-size:16px}#menu .arrow:before,#menu .arrow:after{content:none}#mAssists{display:flex;flex-wrap:wrap;gap:4px 8px;max-width:330px}#menu .tog{font-size:11px;padding:1px 0;color:var(--muted)}#menu .tog.on{color:var(--accent)}#menu .mnote{color:var(--muted);font-size:11px;min-height:1.5em}#menu .mbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}@media(max-width:700px){#menu{left:6px;bottom:6px;min-width:0;padding:8px 10px;font-size:11px}#menu b{font-size:12px;min-width:12ch}}#hudNext{left:50%;top:44px;transform:translateX(-50%);text-align:center;font-size:14px;line-height:1.2;padding:4px 12px}#hudNext:empty{display:none}#hudNext .arrow{font-size:20px;font-weight:bold;color:var(--accent)}#hudPed{right:10px;bottom:22px;text-align:right}
+#hudCar{left:10px;bottom:22px}#delta{font-size:16px}#menu{position:absolute;right:14px;bottom:14px;z-index:3;background:#0b1011d8;padding:12px 16px 10px;min-width:300px;font-size:13px;line-height:1.5}#menu .mtitle{color:var(--accent);letter-spacing:.12em;font-size:11px;margin-bottom:4px}#menu .mrow{display:flex;align-items:center;gap:10px}#menu .mlab{color:var(--muted);width:6ch;font-size:11px}#menu b{color:#fff;font-weight:normal;min-width:15ch;text-align:center;font-size:15px}#menu .arrow{padding:2px 6px;color:var(--accent);font-size:16px}#menu .arrow:before,#menu .arrow:after{content:none}#mAssists{display:flex;flex-wrap:wrap;gap:4px 8px;max-width:330px}#menu .tog{font-size:11px;padding:1px 0;color:var(--muted)}#menu .tog.on{color:var(--accent)}#menu .mnote{color:var(--muted);font-size:11px;min-height:1.5em}#menu .mbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}#menu #mStart{order:-1;flex-basis:100%;background:var(--accent);color:#0b1011;padding:9px 14px;font-size:15px;letter-spacing:.06em;font-weight:bold;text-align:center;margin-bottom:2px}#menu #mStart:before,#menu #mStart:after{content:none}#menu #mStart:hover:not(:disabled),#menu #mStart:focus-visible{color:#0b1011;text-decoration:none;filter:brightness(1.12)}@media(max-width:700px){#menu{left:6px;bottom:6px;min-width:0;padding:8px 10px;font-size:11px}#menu b{font-size:12px;min-width:12ch}}#hudNext{left:50%;top:44px;transform:translateX(-50%);text-align:center;font-size:14px;line-height:1.2;padding:4px 12px}#hudNext:empty{display:none}#hudNext .arrow{font-size:20px;font-weight:bold;color:var(--accent)}#hudPed{right:10px;bottom:22px;text-align:right}
 #cue{position:absolute;left:50%;top:10px;transform:translateX(-50%);color:var(--red);font-weight:bold;background:#0b1011e0;padding:3px 9px;pointer-events:none;white-space:pre}
 #cue:empty{display:none}
 #progress{position:absolute;bottom:0;left:0;right:0;display:none;color:var(--accent);font-size:10px;line-height:1;white-space:pre;overflow:hidden;background:#0b1011c0}
@@ -59,9 +59,9 @@ button.primary{color:var(--accent)}button.primary:before,button.primary:after{co
 button:hover:not(:disabled),button:focus-visible{color:var(--accent);text-decoration:underline;text-underline-offset:3px;outline:0}
 button:disabled{opacity:.35;cursor:default}
 button.cycle b{font-weight:normal;color:var(--accent)}
-.controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted);margin-top:10px}
+.controls{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted);margin-top:10px}
 .controls .spacer{flex:1}
-.keyhelp{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:10px 0 0}
+.keyhelp{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:10px 0 0}
 kbd{font:inherit;color:var(--ink)}kbd:before{content:'[';color:var(--line)}kbd:after{content:']';color:var(--line)}
 .touchbar{display:none;gap:10px;margin-top:10px}.touchbar button{flex:1;padding:14px 0;touch-action:none;user-select:none}
 select{display:none}
@@ -80,11 +80,15 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-s
 /* Racing layout */
 .racing .side,.racing #overlay,.racing footer,.racing .lobbyonly{display:none!important}
 .racing .layout{display:block}.racing main{max-width:min(1500px,calc((100vh - 150px)*16/9 + 44px))}
-.racing header .logo{font-size:5px}.racing .rule{margin:4px 0}
+.racing header .logo{display:flex;align-items:baseline;gap:8px;font-size:0;line-height:0}.racing header .logo::before{content:'HYZOOM';font-size:13px;line-height:1;letter-spacing:.35em;color:var(--ink)}.racing header .logo i{font-size:13px;line-height:1}
+body:not(.racing) #reset{display:none}
+@media(hover:none) and (pointer:coarse){.keyhelp{display:none}}
+/* Phone and small-laptop lobby: the garage sits under the picture instead of covering it */
+@media(max-width:1100px){body:not(.racing) #stage{aspect-ratio:auto;overflow:visible;outline:0}body:not(.racing) #view{height:auto;aspect-ratio:16/9}body:not(.racing) #menu{position:static;margin-top:10px;min-width:0;padding:10px 12px}}.racing .rule{margin:4px 0}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr) 250px}}
 @media(max-width:700px){main{padding:10px}.layout{display:block}.racing main{max-width:100%}.hud{font-size:9px}#hudMain .big{font-size:22px}#map{font-size:6px}.logo{font-size:6px}}
 @media(pointer:coarse){.racing .touchbar{display:flex}}
-.box[hidden]{display:none}#mName{background:transparent;border:0;border-bottom:1px dashed var(--muted);color:var(--ink);font:inherit;width:190px;padding:1px 2px;outline:none}#mName:focus{border-bottom-color:var(--accent)}#mAuthRow{min-height:44px;align-items:center}#mAuth{display:inline-flex;align-items:center;gap:10px;min-height:40px}#mAuth iframe{color-scheme:light}#gsiBtn{display:inline-block;line-height:0}#mAuth .linkish{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}#ghostPick button{margin:0 6px 4px 0}.box[hidden],.mrow[hidden]{display:none}#results{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start}
+.box[hidden]{display:none}#mName{background:transparent;border:0;border-bottom:1px dashed var(--muted);color:var(--ink);font:inherit;width:190px;padding:1px 2px;outline:none}#mName:focus{border-bottom-color:var(--accent)}#mAuthRow{min-height:44px;align-items:center}#mAuth{display:inline-flex;align-items:center;gap:10px;min-height:40px}#mAuth iframe{color-scheme:light}#gsiBtn{display:inline-block;line-height:0}#mAuth .muted{color:var(--muted)}.claim{margin:12px 0 6px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.claimline{font-size:1.15em}#claimBtn{min-height:44px}#mAuth .linkish{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}#ghostPick button{margin:0 6px 4px 0}.box[hidden],.mrow[hidden]{display:none}#results{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start}
 #results[hidden]{display:none}
 #results .res{width:100%;max-width:640px;padding:36px 18px 60px;font-family:var(--mono);color:var(--ink)}
 .res .box{font-size:12.5px;line-height:var(--lh)}
@@ -111,7 +115,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-s
 <div class="clock">NEXT DAILY IN <strong id="countdown">--:--:--</strong>
 <span id="netLabel">CONNECTING</span></div></header>
 <div class="rule" aria-hidden="true">+==================================================================================================================================================================================================================================+</div>
-<div class="headline"><div><div class="eyebrow" id="dailyLabel">Daily time trial</div><h2 id="sectorTitle">Nordschleife</h2><div class="eyebrow" id="sectorLabel"></div></div></div>
+<div class="headline"><div><div class="eyebrow" id="dailyLabel">Daily time trial</div><h2 id="sectorTitle">Nürburgring Nordschleife</h2><div class="eyebrow" id="sectorLabel"></div></div></div>
 <div class="layout"><section>
 
 <div id="stage" tabindex="-1"><canvas aria-label="3D ASCII racing game" height="576" id="view" tabindex="0" width="1024"></canvas>
@@ -122,7 +126,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-s
 <div class="mrow"><span class="mlab">CAR</span><button class="arrow" id="mCarPrev" aria-label="Previous car">&lt;</button><b id="mCar">FORMULA '86</b><button class="arrow" id="mCarNext" aria-label="Next car">&gt;</button></div>
 <div class="mrow"><span class="mlab">PAINT</span><button class="arrow" id="mPaintPrev" aria-label="Previous paint">&lt;</button><b id="mPaint">WHITE</b><button class="arrow" id="mPaintNext" aria-label="Next paint">&gt;</button></div>
 <div class="mrow"><span class="mlab">AIDS</span><span id="mAssists"></span></div><div class="mrow"><span class="mlab"></span><button class="tog on" id="mDrift">DRIFT SETUP</button><button class="tog" id="mDefault">DEFAULTS</button></div><div class="mnote" id="mNote"></div>
-<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="primary" id="mStart">Start daily run</button></div></div>
+<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="primary" id="mStart">RACE TODAY'S SECTOR &gt;</button></div></div>
 <span id="cue"></span><pre class="hud" id="hudNext" aria-label="Next corner"></pre><div id="progress"></div><pre hidden id="raceCountdown"></pre></div>
 <div id="results" hidden role="dialog" aria-modal="true" aria-label="Results"><div class="res" id="resBody"></div></div>
 <div class="box lobbyonly" data-title="RESULT" id="overlayBox"><div id="overlay"><div class="dialog"><div class="eyebrow" id="overlayTag"></div><h2 id="overlayTitle"></h2><p id="overlayDesc"></p><pre id="resultCard"></pre></div><input hidden id="name"/><button hidden id="practice"></button><button hidden id="lap"></button><button hidden id="start"></button></div></div>
@@ -135,11 +139,11 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-s
 <div class="box" data-title="LEADERBOARD"><div class="muted" id="boardNote"></div><pre id="leader"></pre><div class="muted" id="resultDetail"></div><button hidden id="share">Copy result</button></div>
 <div class="box" data-title="YOU VS THE FIELD" hidden id="fieldBox"><pre id="field"></pre></div>
 <div class="box" data-title="GHOST"><div id="ghostPick"></div><div class="muted" id="ghostNote"></div></div>
-<div class="box" data-title="NORDSCHLEIFE"><pre aria-label="ASCII circuit map" id="asciiRoute"></pre><div class="muted"><span class="acc">@</span> today · <span class="red">S</span> start/finish · <span>:</span> lap</div><pre aria-label="Sector elevation profile" id="elev"></pre><div class="muted" id="routeDist"></div></div>
-<div class="box" data-title="DAILY SECTORS"><pre id="sectorList"></pre></div>
-</aside></div>
+<div class="box" data-title="NORDSCHLEIFE"><pre aria-label="ASCII circuit map" id="asciiRoute"></pre><div class="muted"><span class="acc">/-\</span> today's sector · <span class="red">S</span> start/finish</div><pre aria-label="Sector elevation profile" id="elev"></pre><div class="muted" id="routeDist"></div></div>
+</aside>
+<div class="side side2 lobbyonly"><div class="box" data-title="DAILY SECTORS"><pre id="sectorList"></pre></div></div></div>
 <div class="rule" aria-hidden="true">+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+</div>
-<footer><span>Hyzoom stores your time with the name you enter, and keeps first-party usage statistics. Ranked runs use Google sign-in; we keep an account ID only, never your email. <a href="/privacy">Privacy</a></span></footer>
+<footer><span>Hyzoom stores your time with the name you enter, and keeps first-party usage statistics. Signing in with Google (optional, to claim a leaderboard spot) stores an account ID only, never your email. <a href="/privacy">Privacy</a></span></footer>
 </main><script>
 /*@@PHYSICS@@*/
 /*@@TRACK@@*/

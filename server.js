@@ -20,7 +20,10 @@ db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000; CREATE TABLE IF NOT 
 try { db.exec('ALTER TABLE attempts ADD COLUMN splits TEXT'); } catch {} // split times at each tenth of the sector, from the server's own re-simulation
 try { db.exec('ALTER TABLE attempts ADD COLUMN inputs TEXT'); } catch {} // the validated replay, so others can race it as a ghost
 try { db.exec('ALTER TABLE attempts ADD COLUMN share TEXT'); } catch {} // public id for share and challenge links
+try { db.exec('ALTER TABLE attempts ADD COLUMN guest INTEGER NOT NULL DEFAULT 0'); } catch {} // guest run: counts toward the field and percentiles, never the leaderboard
+try { db.exec('ALTER TABLE attempts ADD COLUMN browser TEXT'); } catch {} // the anonymous cookie that started the run (stops guest and ranked runs from the same browser on one day)
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS attempts_share ON attempts(share)');
+db.exec('CREATE INDEX IF NOT EXISTS attempts_day_browser ON attempts(day, browser)');
 db.exec('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, sub TEXT NOT NULL, created INTEGER NOT NULL)');
 // First-party product analytics: pseudonymous (hashed visitor/account IDs), no IP addresses, kept 13 months. See src/privacy.html.
 db.exec('CREATE TABLE IF NOT EXISTS events (ts INTEGER NOT NULL, day TEXT NOT NULL, visitor TEXT, account TEXT, type TEXT NOT NULL, props TEXT)');
@@ -62,33 +65,58 @@ function clientIp(req) {
   if (TRUST_PROXY) { const parts = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean); if (parts.length) return parts[parts.length - 1]; }
   return req.socket.remoteAddress || 'unknown';
 }
-// Fixed-window counters per (rule, IP). Limits are generous for real players and stop scripted floods.
-const RULES = {
-  any: [300, 60e3],          // every request
-  daily: [60, 60e3],         // leaderboard refreshes
-  start: [6, 10 * 60e3],     // ranked starts (each needs a fresh cookie to succeed)
-  startDay: [30, 24 * 3600e3],
+// Rate limits, in two layers, with fixed-window counters.
+// 1. Per browser (the anonymous cookie): what one real player could plausibly do. This is the limit people normally meet.
+// 2. Per IP: flood ceilings only. Whole campuses, offices and mobile carriers put thousands of real players behind one
+//    address, so these sit around 100x one player and exist to stop one machine hammering the server, not to ration people.
+// New cookies are also capped per IP (MINT), so a script can't dodge layer 1 by dropping its cookie on every request:
+// past the cap it gets no cookie, and starting a daily run needs one. Per-IP ceilings scale with IP_LIMIT_SCALE.
+// Volumetric attacks belong in front of this process (Cloudflare or similar); these limits are the application layer.
+const IP_SCALE = Math.max(0.01, Number(process.env.IP_LIMIT_SCALE || 1));
+const PER_BROWSER = {
+  daily: [30, 60e3],         // leaderboard refreshes
+  start: [6, 10 * 60e3],     // daily starts (the database allows one run per browser per day anyway)
   finish: [12, 10 * 60e3],   // replay submissions (each one is re-simulated)
-  live: [20, 60e3],          // live-stream connects
   auth: [10, 10 * 60e3],     // sign-in attempts
   event: [120, 60e3],        // analytics events from the page
   ghost: [30, 60e3],         // ghost downloads
 };
+const PER_IP = {
+  any: [20000, 60e3],
+  daily: [3000, 60e3],
+  start: [600, 10 * 60e3],
+  startDay: [20000, 24 * 3600e3],
+  finish: [1200, 10 * 60e3],
+  auth: [1000, 10 * 60e3],
+  event: [12000, 60e3],
+  ghost: [3000, 60e3],
+  live: [2000, 60e3],        // live-stream connects
+  mint: [3000, 3600e3],      // new anonymous cookies
+};
 const hits = new Map();
-function limited(rule, ip) {
-  const [max, win] = RULES[rule], key = rule + '|' + ip, now = Date.now();
-  let h = hits.get(key);
+function count(key, max, win) {
+  const now = Date.now(); let h = hits.get(key);
   if (!h || now >= h.reset) { h = { n: 0, reset: now + win }; hits.set(key, h); }
   h.n++;
   return h.n > max ? Math.ceil((h.reset - now) / 1000) : 0;
 }
+// Returns seconds to wait (0 = allowed). Checks the browser limit (when the request has a cookie) and the IP ceiling.
+function limited(rule, ip, browser) {
+  if (browser && PER_BROWSER[rule]) { const [max, win] = PER_BROWSER[rule]; const w = count('b|' + rule + '|' + browser, max, win); if (w) return w; }
+  if (PER_IP[rule]) { const [max, win] = PER_IP[rule]; return count('i|' + rule + '|' + ip, Math.ceil(max * IP_SCALE), win); }
+  return 0;
+}
 setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (now >= h.reset) hits.delete(k); }, 60e3).unref();
 
+const cookieId = req => (req.headers.cookie || '').match(/(?:^|;\s*)redline=([a-f0-9]{48})(?:;|$)/)?.[1] || null;
+// The anonymous browser id, minted (subject to the per-IP mint cap) on first contact. One id per response, even if asked twice.
 function identity(req, res) {
-  let id = (req.headers.cookie || '').match(/(?:^|;\s*)redline=([a-f0-9]{48})(?:;|$)/)?.[1];
-  if (!id) { id = token(); res.setHeader('Set-Cookie', 'redline=' + id + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000' + (SECURE ? '; Secure' : '')); }
+  let id = cookieId(req) || res.hzId;
+  if (!id) { id = token(); if (!limited('mint', clientIp(req))) appendCookie(res, 'redline=' + id + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000' + (SECURE ? '; Secure' : '')); }
+  res.hzId = id;
   return id;
 }
+function appendCookie(res, c) { const prev = res.getHeader('Set-Cookie'); res.setHeader('Set-Cookie', prev ? [].concat(prev, c) : c); }
 // Signed-in player (Google account), from the session cookie.
 function sessionSub(req) {
   const t = (req.headers.cookie || '').match(/(?:^|;\s*)hz_session=([a-f0-9]{48})(?:;|$)/)?.[1];
@@ -98,10 +126,30 @@ function sessionSub(req) {
 }
 // The identity ranked attempts are keyed by: the Google account when sign-in is on, else the anonymous cookie.
 function player(req, res) { if (!AUTH) return identity(req, res); const sub = sessionSub(req); return sub ? 'g:' + sub : null; }
+// Guest runs (sign-in on, not signed in) are keyed by the anonymous cookie. They never reach the leaderboard.
+const guestOf = (req, res) => AUTH ? 'c:' + identity(req, res) : null;
+// Today's attempt for this visitor: the account's own, else a guest run from this browser.
+function mine(req, res, c) { const acct = player(req, res), g = guestOf(req, res); return (acct && current(acct, c)) || (g && current(g, c)) || null; }
+// Race first, sign in after: on sign-in, today's finished guest run from this browser moves onto the leaderboard under the
+// account, unless the account already has a run today (so an account claims at most one run per day).
+function claimGuest(req, res, acct) {
+  const c = Race.challenge(), g = guestOf(req, res), a = g && current(g, c);
+  if (!a || !a.guest) return null;
+  if (a.status !== 'finished') return { claimed: false, reason: 'Today\'s run did not finish, so there is nothing to claim. Try again tomorrow.' };
+  if (current(acct, c)) return { claimed: false, reason: 'This account already has a run today. Your guest run stays in the field.' };
+  let r; try { r = db.prepare("UPDATE attempts SET player=?, guest=0, share=? WHERE day=? AND player=? AND guest=1 AND status='finished'").run(acct, crypto.randomBytes(6).toString('base64url'), c.day, g); } catch { r = { changes: 0 }; }
+  if (!r.changes) return { claimed: false, reason: 'Your run could not be claimed.' };
+  claimedFrom.set(c.day + '|' + acct, g);
+  broadcast(c.day);
+  const l = finishedList(c.day);
+  track(req, res, 'claim', { rank: l.ranked.findIndex(x => x.player === acct) + 1, field: l.length }, acct.replace(/^g:/, ''));
+  return { claimed: true };
+}
 
 // Google ID tokens are verified locally: RS256 signature against Google's published keys, issuer, audience and expiry.
 let jwks = { keys: [], until: 0 };
 async function googleKeys() {
+  if (process.env.GOOGLE_JWKS_FILE) return JSON.parse(fs.readFileSync(process.env.GOOGLE_JWKS_FILE, 'utf8')).keys; // tests only
   if (Date.now() < jwks.until) return jwks.keys;
   const r = await fetch('https://www.googleapis.com/oauth2/v3/certs', { signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw Error('Google keys unavailable');
@@ -169,44 +217,80 @@ function sameOrigin(req) {
 }
 
 // ---------- leaderboard ----------
-function current(player, c) { return db.prepare('SELECT status,time,reason,share FROM attempts WHERE day=? AND player=?').get(c.day, player) || null; }
+function current(player, c) { const r = db.prepare('SELECT status,time,reason,share,guest,player FROM attempts WHERE day=? AND player=?').get(c.day, player); if (!r) return null; r.guest = !!r.guest; return r; }
+const publicAttempt = a => a && { status: a.status, time: a.time, reason: a.reason, share: a.share, guest: a.guest };
 const SPLITS = 10;
 // Times at each tenth of the sector, taken from the server's re-simulation (never from the browser).
 function splitRecorder(config) { const out = []; let next = 1; return { out, tick: a => { while (next < SPLITS && a.s - config.start >= config.length * next / SPLITS) { out.push(Math.round((a.ticks / Race.HZ + a.penalty) * 1000) / 1000); next++; } } }; }
 const median = xs => { if (!xs.length) return null; const v = [...xs].sort((a, b) => a - b), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const parse = s => { try { return JSON.parse(s || 'null'); } catch { return null; } };
-// The day's finished runs, sorted, shared by every request for a couple of seconds (a burst of refreshes reads the DB once).
-const cache = { day: null, at: 0, list: null };
+// The day's finished runs (signed-in and guest), sorted, shared by every request for a couple of seconds (a burst of refreshes reads
+// the DB once). The field summary and percentiles use every run; list.ranked (signed-in only) is the leaderboard.
+// Rebuilds are paced by their own cost: after a finish (dirty) the list is rebuilt once at least 20x the last rebuild's time
+// has passed, and in any case every max(2 s, 20x cost). Small days rebuild at once; a 100,000-run day rebuilds every few
+// seconds and never spends more than ~5% of the CPU on it. Between rebuilds, board() places a new finisher directly.
+const cache = { day: null, at: 0, list: null, dirty: false, cost: 0 };
+const claimedFrom = new Map(); // 'day|account' -> the guest id the run was claimed from (today only)
+const splitsOf = x => { if (x.sp === undefined) x.sp = parse(x.splits); return x.sp; };
+const assistTextOf = x => x.assistText ??= Race.assistText(Race.assistsFor(Race.MAIN_CAR, parse(x.assists) || {}));
 function finishedList(day) {
-  if (cache.day === day && Date.now() - cache.at < 2000) return cache.list;
-  const list = db.prepare("SELECT name,time,player,assists,splits,share FROM attempts WHERE day=? AND status='finished' ORDER BY time,started,player").all(day);
-  for (const x of list) { x.splits = parse(x.splits); x.assistText = Race.assistText(Race.assistsFor(Race.MAIN_CAR, parse(x.assists) || {})); }
-  const times = list.map(x => x.time), lo = times[0], hi = times.at(-1), bins = 12, w = Math.max((hi - lo) / bins, .001), hist = Array(bins).fill(0);
+  const age = Date.now() - cache.at;
+  if (cache.day === day && age < Math.max(2000, cache.cost * 20) && !(cache.dirty && age >= cache.cost * 20)) return cache.list;
+  const t0 = Date.now();
+  const list = db.prepare("SELECT name,time,player,assists,splits,guest FROM attempts WHERE day=? AND status='finished' ORDER BY time,started,player").all(day);
+  list.ranked = list.filter(x => !x.guest);
+  // Lookups for board(): position by player and sorted time arrays, so each request is O(log n) however big the field gets.
+  list.at = new Map(list.map((x, k) => [x.player, k])); list.rankedAt = new Map(list.ranked.map((x, k) => [x.player, k]));
+  const times = list.times = list.map(x => x.time); list.rankedTimes = list.ranked.map(x => x.time);
+  const lo = times[0], hi = times.at(-1), bins = 12, w = Math.max((hi - lo) / bins, .001), hist = Array(bins).fill(0);
   for (const t of times) hist[Math.min(bins - 1, Math.floor((t - lo) / w))]++;
-  const sp = list.map(x => x.splits).filter(x => Array.isArray(x) && x.length === SPLITS - 1);
-  // Up to 1,500 evenly spaced quantiles of the field's times, enough to draw its distribution curve.
-  const sample = times.length <= 1500 ? times : Array.from({ length: 1500 }, (_, k) => times[Math.round(k * (times.length - 1) / 1499)]);
-  list.summary = list.length ? { lo, hi, median: median(times), hist, binWidth: w, times: sample, leader: list[0].splits, medianSplits: sp.length ? Array.from({ length: SPLITS - 1 }, (_, k) => median(sp.map(x => x[k]))) : null, count: list.length } : null;
-  Object.assign(cache, { day, at: Date.now(), list });
+  // Up to 1,500 evenly spaced quantiles of the field's times, enough to draw its distribution curve; median splits from up to 2,000 runs.
+  const spread = (xs, n) => xs.length <= n ? xs : Array.from({ length: n }, (_, k) => xs[Math.round(k * (xs.length - 1) / (n - 1))]);
+  const sp = spread(list, 2000).map(splitsOf).filter(x => Array.isArray(x) && x.length === SPLITS - 1);
+  list.summary = list.length ? { lo, hi, median: median(times), hist, binWidth: w, times: spread(times, 1500), leader: list.ranked[0] ? splitsOf(list.ranked[0]) : null, medianSplits: sp.length ? Array.from({ length: SPLITS - 1 }, (_, k) => median(sp.map(x => x[k]))) : null, count: list.length } : null;
+  if (cache.day !== day) claimedFrom.clear();
+  Object.assign(cache, { day, at: Date.now(), list, dirty: false, cost: Date.now() - t0 });
   return list;
 }
+// Number of entries in sorted array xs that are < t (strict) or <= t.
+function below(xs, t, orEqual) { let lo = 0, hi = xs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] < t || (orEqual && xs[m] === t)) lo = m + 1; else hi = m; } return lo; }
 function board(player, c) {
-  const list = finishedList(c.day), i = list.findIndex(x => x.player === player);
+  const all = finishedList(c.day), list = all.ranked, k = player == null ? undefined : all.at.get(player);
+  let me = k === undefined ? null : all[k], fresh = false, extra = 0;
+  // Finished (or claimed) since the last rebuild: place this driver directly against the cached field. A claimed run is
+  // already in the cached field under its guest id, so it isn't counted twice.
+  if (!me && player != null) { me = db.prepare("SELECT name,time,player,splits,guest FROM attempts WHERE day=? AND player=? AND status='finished'").get(c.day, player) || null;
+    if (me) { fresh = true; const was = claimedFrom.get(c.day + '|' + player); extra = was && all.at.has(was) ? 0 : 1; } }
+  const add = fresh && !me.guest, n = all.length + extra, ranked = list.length + (add ? 1 : 0);
+  // A guest has no rank; "wouldBe" is where their time would sit on the leaderboard. Neighbours are shown around that slot.
+  const i = !me ? -1 : me.guest || fresh ? below(all.rankedTimes, me.time) : all.rankedAt.get(player);
+  const top = add && i < 10 ? [...list.slice(0, i), me, ...list.slice(i, 9)] : list.slice(0, 10);
   return {
-    total: list.length,
-    rows: list.slice(0, 10).map((x, k) => ({ rank: k + 1, name: x.name, time: x.time, assists: x.assistText, you: x.player === player })),
-    near: i < 10 ? [] : list.slice(Math.max(10, i - 2), i + 3).map((x, k) => ({ rank: Math.max(10, i - 2) + k + 1, name: x.name, time: x.time, you: x.player === player })),
-    you: i < 0 ? null : { rank: i + 1, time: list[i].time, percentile: list.length === 1 ? null : 100 * list.filter(x => x.time > list[i].time).length / (list.length - 1), delta: list[i].time - list[0].time },
-    field: list.summary && { ...list.summary, you: i < 0 ? null : list[i].splits },
+    total: ranked,
+    rows: top.map((x, r) => ({ rank: r + 1, name: x.name, time: x.time, assists: x === me && fresh ? undefined : assistTextOf(x), you: x.player === player })),
+    near: i < 10 ? [] : [...list.slice(Math.max(10, i - 2), i), ...(add ? [me] : []), ...list.slice(i, i + 3 - (add ? 1 : 0))].map((x, r) => ({ rank: Math.max(10, i - 2) + r + 1, name: x.name, time: x.time, you: x.player === player })),
+    you: !me ? null : { rank: me.guest ? null : i + 1, guest: !!me.guest, ...(me.guest ? { wouldBe: i + 1 } : {}), time: me.time,
+      percentile: n === 1 ? null : 100 * (all.length - below(all.times, me.time, true)) / (n - 1), delta: list[0] ? me.time - list[0].time : 0 }, // negative only for a guest faster than P1
+    field: all.summary && { ...all.summary, count: n, you: me ? splitsOf(me) : null },
   };
 }
 
 // ---------- live leaderboard stream ----------
-const MAX_LIVE = 2000, MAX_LIVE_PER_IP = 4, live = new Set(), liveByIp = new Map();
+// Live updates are coalesced: at most one push every LIVE_EVERY ms, however many runs finish. Clients spread their refetch
+// across that window (it is sent as "spread"), so a busy moment costs one leaderboard rebuild and an even trickle of requests.
+// Per-IP connection caps are high because many players share an IP; over a cap the page falls back to slow polling.
+const MAX_LIVE = Number(process.env.LIVE_MAX || 10000), MAX_LIVE_PER_IP = Number(process.env.LIVE_MAX_PER_IP || 1000), LIVE_EVERY = 5000;
+const live = new Set(), liveByIp = new Map();
+let pushDay = null, pushTimer = null;
 function broadcast(day) {
-  cache.day = null;
-  const n = db.prepare("SELECT COUNT(*) n FROM attempts WHERE day=? AND status='finished'").get(day).n, msg = `data: ${JSON.stringify({ day, total: n })}\n\n`;
-  for (const r of live) r.write(msg);
+  cache.dirty = true; // rebuilt on the next read (paced by cost; see finishedList)
+  pushDay = day; if (pushTimer) return;
+  pushTimer = setTimeout(() => {
+    pushTimer = null;
+    const n = finishedList(pushDay).ranked.length, msg = `data: ${JSON.stringify({ day: pushDay, total: n, spread: LIVE_EVERY })}\n\n`;
+    for (const r of live) r.write(msg);
+  }, LIVE_EVERY);
+  pushTimer.unref();
 }
 setInterval(() => { for (const r of live) r.write(': ping\n\n'); }, 25000).unref();
 function openLive(req, res, ip) {
@@ -243,21 +327,24 @@ async function handle(req, res) {
   if (!p.startsWith('/api/')) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
 
   if (p === '/api/live' && req.method === 'GET') { if ((wait = limited('live', ip))) return tooMany(res, wait); return openLive(req, res, ip); }
+  const bid = cookieId(req); // existing browser id (null on a first visit)
 
   const c = Race.challenge();
   if (p === '/api/daily' && req.method === 'GET') {
-    if ((wait = limited('daily', ip))) return tooMany(res, wait);
-    const who = player(req, res);
-    return json(res, { challenge: c, attempt: who && current(who, c), leaderboard: board(who, c), auth: { required: AUTH, clientId: GOOGLE_CLIENT_ID || null, signedIn: !AUTH || !!who } });
+    if ((wait = limited('daily', ip, bid))) return tooMany(res, wait);
+    const acct = player(req, res), a = mine(req, res, c);
+    return json(res, { challenge: c, attempt: publicAttempt(a), leaderboard: board(a ? a.player : acct, c), auth: { required: AUTH, clientId: GOOGLE_CLIENT_ID || null, signedIn: !AUTH || !!acct, guest: AUTH } });
   }
   if (p === '/api/auth/google' && req.method === 'POST') {
     if (!AUTH) return json(res, { error: 'Sign-in is not enabled' }, 404);
     if (!sameOrigin(req)) return json(res, { error: 'Forbidden' }, 403);
-    if ((wait = limited('auth', ip))) return tooMany(res, wait);
+    if ((wait = limited('auth', ip, bid))) return tooMany(res, wait);
     const b = await body(req), sub = await verifyGoogle(b.credential), t = token();
     db.prepare('INSERT INTO sessions(token,sub,created) VALUES(?,?,?)').run(t, sub, Date.now());
     track(req, res, 'sign_in', {}, sub);
-    return json(res, { signedIn: true }, 200, { 'Set-Cookie': 'hz_session=' + t + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + 90 * 86400 + (SECURE ? '; Secure' : '') });
+    const claim = claimGuest(req, res, 'g:' + sub);
+    appendCookie(res, 'hz_session=' + t + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + 90 * 86400 + (SECURE ? '; Secure' : ''));
+    return json(res, { signedIn: true, claim });
   }
   if (p === '/api/auth/logout' && req.method === 'POST') {
     if (!sameOrigin(req)) return json(res, { error: 'Forbidden' }, 403);
@@ -267,7 +354,7 @@ async function handle(req, res) {
   }
   if (p === '/api/event' && req.method === 'POST') {
     if (!sameOrigin(req)) return json(res, { error: 'Forbidden' }, 403);
-    if ((wait = limited('event', ip))) return tooMany(res, wait);
+    if ((wait = limited('event', ip, bid))) return tooMany(res, wait);
     const b = await body(req), type = String(b.type || '');
     if (!EVENTS[type]) return json(res, { error: 'Unknown event' }, 400);
     track(req, res, type, cleanProps(type, b.props));
@@ -275,23 +362,24 @@ async function handle(req, res) {
   }
   // A shared result (challenge link): public leaderboard facts only, never the replay.
   if (p === '/api/result' && req.method === 'GET') {
-    if ((wait = limited('ghost', ip))) return tooMany(res, wait);
+    if ((wait = limited('ghost', ip, bid))) return tooMany(res, wait);
     const id = String(url.searchParams.get('id') || '');
     if (!/^[A-Za-z0-9_-]{8}$/.test(id)) return json(res, { error: 'Unknown challenge' }, 404);
     const row = db.prepare("SELECT day,name,time,splits,player FROM attempts WHERE share=? AND status='finished'").get(id);
     if (!row) return json(res, { error: 'Unknown challenge' }, 404);
     track(req, res, 'challenge_open', { today: row.day === c.day });
-    const list = finishedList(row.day), rank = list.findIndex(x => x.player === row.player) + 1, ch = Race.challenge(row.day);
+    const list = finishedList(row.day).ranked, rank = list.findIndex(x => x.player === row.player) + 1, ch = Race.challenge(row.day);
     return json(res, { id, day: row.day, name: row.name, time: row.time, splits: parse(row.splits), rank, total: list.length, sector: ch.number, sectorName: ch.name, today: row.day === c.day });
   }
   // Another driver's validated replay, to race as a ghost. Only after you have used today's ranked attempt,
   // so nobody can copy the leader's line before their own ranked run.
   if (p === '/api/ghost' && req.method === 'GET') {
-    if ((wait = limited('ghost', ip))) return tooMany(res, wait);
-    const who = player(req, res), mine = who && current(who, c);
-    if (!mine || mine.status === 'running') return json(res, { error: 'Finish your ranked run to race other ghosts.' }, 403);
-    const list = finishedList(c.day), me = list.findIndex(x => x.player === who), which = url.searchParams.get('which');
-    const i = which === 'leader' ? 0 : which === 'ahead' ? (me > 0 ? me - 1 : me < 0 ? list.length - 1 : -1) : -1;
+    if ((wait = limited('ghost', ip, bid))) return tooMany(res, wait);
+    const own = mine(req, res, c);
+    if (!own || own.status === 'running') return json(res, { error: 'Finish your daily run to race other ghosts.' }, 403);
+    // Ghosts come from the leaderboard. Guests and DNFs chase the leaderboard driver just ahead of their time (or the last one).
+    const list = finishedList(c.day).ranked, which = url.searchParams.get('which'), at = own.guest || own.time == null ? list.filter(x => x.time < (own.time ?? Infinity)).length : list.findIndex(x => x.player === own.player);
+    const i = which === 'leader' ? 0 : which === 'ahead' ? at - 1 : -1;
     if (i < 0 || !list[i]) return json(res, { error: which === 'ahead' ? 'Nobody ahead of you. You are P1.' : 'No ghost available yet.' }, 404);
     const row = db.prepare("SELECT name,time,assists,inputs FROM attempts WHERE day=? AND player=? AND status='finished'").get(c.day, list[i].player);
     if (!row || !row.inputs) return json(res, { error: 'No ghost available yet.' }, 404);
@@ -299,24 +387,34 @@ async function handle(req, res) {
   }
   if (req.method === 'POST' && (p === '/api/start' || p === '/api/finish')) {
     if (!sameOrigin(req)) return json(res, { error: 'Forbidden' }, 403);
-    const who = player(req, res);
-    if (!who) return json(res, { error: 'Sign in to race the ranked daily.' }, 401);
+    const acct = player(req, res);
     if (p === '/api/start') {
-      if ((wait = limited('start', ip) || limited('startDay', ip))) return tooMany(res, wait);
-      const b = await body(req);
+      // A daily run needs the browser id the page got on load (scripts that drop cookies are stopped by the mint cap).
+      if (!bid) return json(res, { error: 'Reload the page to race.' }, 400);
+      if ((wait = limited('start', ip, bid) || limited('startDay', ip))) return tooMany(res, wait);
+      // Race first: without a session the run is a guest run; signing in afterwards claims it (see claimGuest).
+      const b = await body(req), guest = !acct, who = acct || guestOf(req, res);
       if (b.day !== c.day) return json(res, { error: 'Challenge has changed. Reload.' }, 409);
-      const named = Names.check(b.name);
+      const named = Names.check(b.name); // guests are named too: the name goes on the leaderboard if they claim
       if (!named.ok) return json(res, { error: named.error }, 400);
+      // One daily run per browser across guest and signed-in play: a guest run can't scout the sector before a ranked one,
+      // and a finished driver can't sign out and add a second point to the field. (Clearing cookies gets around this; see README.)
+      const browser = identity(req, res);
+      if (AUTH && db.prepare('SELECT 1 FROM attempts WHERE day=? AND browser=? AND (guest=1 OR ?=1)').get(c.day, browser, guest ? 1 : 0))
+        return json(res, { error: 'Today\'s run has already been used on this browser.' }, 409);
       const assists = cleanAssists(b.assists), t = token();
-      try { db.prepare("INSERT INTO attempts(day,player,token,started,status,name,assists) VALUES(?,?,?,?,'running',?,?)").run(c.day, who, t, Date.now(), named.name, JSON.stringify(assists)); }
-      catch { return json(res, { error: 'Your ranked attempt has already been used.' }, 409); }
-      track(req, res, 'ranked_start', {}, who.replace(/^g:/, ''));
-      return json(res, { token: t, challenge: ranked(c.day, assists) });
+      try { db.prepare("INSERT INTO attempts(day,player,token,started,status,name,assists,guest,browser) VALUES(?,?,?,?,'running',?,?,?,?)").run(c.day, who, t, Date.now(), named.name, JSON.stringify(assists), guest ? 1 : 0, browser); }
+      catch { return json(res, { error: 'Your daily attempt has already been used.' }, 409); }
+      track(req, res, 'ranked_start', { guest }, guest ? null : who.replace(/^g:/, ''));
+      return json(res, { token: t, challenge: ranked(c.day, assists), guest });
     }
-    if ((wait = limited('finish', ip))) return tooMany(res, wait);
-    const b = await body(req), a = db.prepare('SELECT * FROM attempts WHERE token=? AND player=?').get(String(b.token || '').slice(0, 64), who);
+    if ((wait = limited('finish', ip, bid))) return tooMany(res, wait);
+    const ids = [acct, acct ? null : guestOf(req, res)].filter(Boolean);
+    if (!ids.length) return json(res, { error: 'Sign in to race the ranked daily.' }, 401);
+    const b = await body(req), a = db.prepare('SELECT * FROM attempts WHERE token=? AND player IN (?,?)').get(String(b.token || '').slice(0, 64), ids[0], ids[1] || ids[0]);
     if (!a) return json(res, { error: 'Attempt unavailable' }, 409);
-    if (a.status !== 'running') { const config = Race.challenge(a.day); return json(res, { attempt: current(who, config), leaderboard: board(who, config) }); }
+    const who = a.player, guest = !!a.guest;
+    if (a.status !== 'running') { const config = Race.challenge(a.day); return json(res, { attempt: publicAttempt(current(who, config)), leaderboard: board(who, config) }); }
     const config = ranked(a.day, parse(a.assists) || {}), rec = splitRecorder(config);
     let result;
     try {
@@ -328,10 +426,10 @@ async function handle(req, res) {
       return json(res, { error: 'Replay rejected' }, 400);
     }
     const valid = result.done && !result.invalid && !b.abandon && result.time !== null;
-    db.prepare("UPDATE attempts SET status=?,time=?,reason=?,splits=?,inputs=?,share=? WHERE token=? AND status='running'").run(valid ? 'finished' : 'dnf', valid ? result.time : null, valid ? '' : result.reason || 'Abandoned', valid ? JSON.stringify(rec.out) : null, valid ? JSON.stringify(b.inputs) : null, valid ? crypto.randomBytes(6).toString('base64url') : null, a.token);
+    db.prepare("UPDATE attempts SET status=?,time=?,reason=?,splits=?,inputs=?,share=? WHERE token=? AND status='running'").run(valid ? 'finished' : 'dnf', valid ? result.time : null, valid ? '' : result.reason || 'Abandoned', valid ? JSON.stringify(rec.out) : null, valid ? JSON.stringify(b.inputs) : null, valid && !guest ? crypto.randomBytes(6).toString('base64url') : null, a.token);
     if (valid) broadcast(a.day);
-    { const l = finishedList(a.day), r = l.findIndex(x => x.player === who) + 1; track(req, res, valid ? 'ranked_finish' : 'ranked_dnf', valid ? { time: result.time, rank: r, field: l.length } : {}, who.replace(/^g:/, '')); }
-    return json(res, { attempt: current(who, config), leaderboard: board(who, config) });
+    { const l = finishedList(a.day), r = l.ranked.findIndex(x => x.player === who) + 1; track(req, res, valid ? 'ranked_finish' : 'ranked_dnf', valid ? { time: result.time, rank: r, field: l.length, guest } : { guest }, guest ? null : who.replace(/^g:/, '')); }
+    return json(res, { attempt: publicAttempt(current(who, config)), leaderboard: board(who, config) });
   }
   return json(res, { error: 'Not found' }, 404);
 }
