@@ -129,7 +129,10 @@ function player(req, res) { if (!AUTH) return identity(req, res); const sub = se
 // Guest runs (sign-in on, not signed in) are keyed by the anonymous cookie. They never reach the leaderboard.
 const guestOf = (req, res) => AUTH ? 'c:' + identity(req, res) : null;
 // Today's attempt for this visitor: the account's own, else a guest run from this browser.
-function mine(req, res, c) { const acct = player(req, res), g = guestOf(req, res); return (acct && current(acct, c)) || (g && current(g, c)) || null; }
+// Also any run started from this browser today (e.g. raced signed in, since signed out): the start check below refuses a
+// second run per browser, so the page must show that run as today's rather than offer a start that will be refused.
+function mine(req, res, c) { const acct = player(req, res), g = guestOf(req, res); return (acct && current(acct, c)) || (g && current(g, c)) || (AUTH && browserRun(identity(req, res), c)) || null; }
+function browserRun(browser, c) { if (!browser) return null; const r = db.prepare('SELECT status,time,reason,share,guest,player FROM attempts WHERE day=? AND browser=? ORDER BY started DESC').get(c.day, browser); if (!r) return null; r.guest = !!r.guest; return r; }
 // Race first, sign in after: on sign-in, today's finished guest run from this browser moves onto the leaderboard under the
 // account, unless the account already has a run today (so an account claims at most one run per day).
 function claimGuest(req, res, acct) {

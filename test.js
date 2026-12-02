@@ -192,6 +192,10 @@ console.log('All tests passed');
     const g2 = jar(); await call(g2, 'daily'); await run(g2);
     const cl2 = await call(g2, 'auth/google', { credential: idToken('alice') }); assert.equal(cl2.body.claim.claimed, false);
     const a2 = (await call(g2, 'daily')).body; assert.equal(a2.leaderboard.total, 2); assert.equal(a2.leaderboard.field.count, 3);
+    // Raced signed in, then signed out on the same browser: the page still shows today's run (not a start that is refused).
+    await call(a, 'auth/logout', {}); const out = (await call(a, 'daily')).body;
+    assert.equal(out.auth.signedIn, false); assert.equal(out.attempt && out.attempt.status, 'finished', 'signed-out browser still sees its run');
+    assert.equal((await call(a, 'start', { day: day(), name: 'Again', assists: {} })).status, 409);
     // Many players behind one IP (campus wifi): 40 browsers all race-start from 127.0.0.1 without hitting a limit.
     let blocked = 0; for (let k = 0; k < 40; k++) { const j = jar(); await call(j, 'daily'); const s = await call(j, 'start', { day: day(), name: 'Student', assists: {} }); if (s.status !== 200) blocked++; }
     assert.equal(blocked, 0, 'shared IP players are not blocked');

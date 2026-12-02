@@ -324,6 +324,28 @@ function syncState(){let now=performance.now(),dt=clamp((now-lastWheelT)/1000,0,
 
 // ASCII helpers
 const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+// Big lettering, traced from the site's own terminal font (SF Mono / Menlo / Consolas, as in a code editor's terminal):
+// the text is drawn large on a hidden canvas, one terminal cell per character, and every character cell the glyph covers
+// becomes '#'. So big letters have exactly the terminal's shapes, evenly spaced like a terminal, with hard edges.
+// rows = letter height in characters; aspect = cell height / cell width of the <pre> it goes in (line-height / 0.6).
+const termGlyphCache=new Map();
+function termGlyphs(text,rows,aspect=1.75){text=String(text);const key=text+'|'+rows+'|'+aspect;let res=termGlyphCache.get(key);if(res)return res;
+ const mono=getComputedStyle(document.documentElement).getPropertyValue('--mono').trim()||'monospace',S=8,cellH=aspect*S,cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});
+ x.font=`100px ${mono}`;const cap=x.measureText('H').actualBoundingBoxAscent||72,adv=x.measureText('M').width||60,fs=rows*cellH/cap*100,colsPer=Math.max(1,Math.round(adv*fs/100/S));
+ const W=Math.max(1,colsPer*S*text.length),H=Math.ceil(rows*cellH);cv.width=W;cv.height=H;x.font=`${fs}px ${mono}`;x.textBaseline='alphabetic';x.fillStyle='#fff';
+ [...text].forEach((ch,i)=>x.fillText(ch,i*colsPer*S+(colsPer*S-x.measureText(ch).width)/2,H));
+ const d=x.getImageData(0,0,W,H).data,out=[];
+ for(let r=0;r<rows;r++){const y0=Math.round(r*cellH),y1=Math.round((r+1)*cellH);let line='';
+  for(let c=0;c<colsPer*text.length;c++){let sum=0;for(let y=y0;y<y1;y++)for(let xx=c*S;xx<c*S+S;xx++)sum+=d[(y*W+xx)*4+3];line+=sum/((y1-y0)*S*255)>.3?'#':' ';}
+  out.push(line);}
+ res={rows:out,colsPer};termGlyphCache.set(key,res);return res;}
+// Shrink a big-lettering <pre> so its longest line fits the box it sits in (never larger than its CSS size).
+window.addEventListener('resize',()=>{if(!$('results').hidden)fitBig($('resBody'));});
+function fitBig(root){const mono=getComputedStyle(document.documentElement).getPropertyValue('--mono').trim()||'monospace',x=document.createElement('canvas').getContext('2d');x.font=`100px ${mono}`;const adv=(x.measureText('M').width||60)/100;
+ for(const el of root.querySelectorAll('pre.bigascii,pre.bigtime')){el.style.fontSize='';const cols=Math.max(...el.textContent.split('\n').map(l=>l.length)),w=el.clientWidth-2,fs=parseFloat(getComputedStyle(el).fontSize);
+  if(cols&&w>0&&cols*adv*fs>w)el.style.fontSize=(w/(cols*adv)).toFixed(2)+'px';}}
+const termText=(text,rows,aspect)=>termGlyphs(text,rows,aspect).rows.map(r=>r.replace(/\s+$/,'')).join('\n');
+
 const padS=(x,n)=>String(x).padStart(n),padE=(x,n)=>{x=String(x);return x.length>n?x.slice(0,n-1)+'~':x.padEnd(n);};
 const span=(cls,t)=>`<span class="${cls}">${esc(t)}</span>`;
 const ramp10=' .:-=+*#%@';
@@ -490,11 +512,8 @@ let challengeRes=null;
 async function loadChallenge(){if(!vsId||!online)return;try{challengeRes=await api('result?id='+vsId);}catch{challengeRes=null;}showChallengeBanner();}
 function showChallengeBanner(){if(!challengeRes)return;const c=challengeRes;$('mNote').innerHTML=c.today?`<span class="challenge-banner">${esc(c.name)} challenged you: ${time(c.time)} on today's Nürburgring sector (P${c.rank} of ${c.total}). Beat it.</span>`:`<span class="challenge-banner">${esc(c.name)}'s challenge was for an earlier sector. Today's is new: set a time and send one back.</span>`;}
 // Block-letter glyphs in the style of the logo, for the big place and time on the results screen.
-const RES_FONT={P:['####.','#...#','####.','#....','#....'],D:['####.','#...#','#...#','#...#','####.'],N:['#...#','##..#','#.#.#','#..##','#...#'],F:['#####','#....','####.','#....','#....'],
- '0':['.###.','#..##','#.#.#','##..#','.###.'],'1':['..#..','.##..','..#..','..#..','.###.'],'2':['.###.','#...#','..##.','.#...','#####'],'3':['####.','....#','.###.','....#','####.'],'4':['#...#','#...#','#####','....#','....#'],
- '5':['#####','#....','####.','....#','####.'],'6':['.###.','#....','####.','#...#','.###.'],'7':['#####','....#','...#.','..#..','..#..'],'8':['.###.','#...#','.###.','#...#','.###.'],'9':['.###.','#...#','.####','....#','.###.'],
- ':':['...','.#.','...','.#.','...'],'.':['...','...','...','...','.#.']};
-function resGlyphs(str){const rows=['','','','',''];for(const ch of String(str)){const g=RES_FONT[ch];if(!g)continue;for(let r=0;r<5;r++)rows[r]+=g[r].replace(/\./g,' ')+' ';}return rows.map(r=>r.replace(/\s+$/,'')).join('\n');}
+// Results headline lettering (place, DNF, time) in the terminal font; line-height 1 in its <pre>.
+function resGlyphs(str){return termText(str,11,1/.6);}
 // Today's field as an ASCII bell curve (kernel density): '#' in accent for everyone you beat, ':' for those ahead of you,
 // '|' markers for you, P1 and the friend who challenged you, a dotted median. Faster on the left.
 function asciiBell(times,mine,friend){if(!Array.isArray(times)||times.length<2)return '';const n=times.length,lo=times[0],hi=times[n-1],mean=times.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(times.reduce((a,b)=>a+(b-mean)*(b-mean),0)/n)||.5;
@@ -562,7 +581,7 @@ function showResults(isRanked){lastResultsRanked=isRanked;sendEvent('results_vie
  if(!isRanked)acts.push('<button class="rbtn on" data-a="again">RACE AGAIN</button>');if(lastRun?.inputs?.length)acts.push('<button class="rbtn" data-a="replay">WATCH REPLAY</button>');if(isRanked&&done&&online&&you&&(you.guest?lb.total>0:you.rank>1))acts.push('<button class="rbtn" data-a="p1">WATCH P1</button>');acts.push('<button class="rbtn" data-a="close">BACK TO GARAGE</button>');
  o.push(`<div class="acts">${acts.join('')}</div><div class="note" id="resNote"></div>`);
  R.innerHTML=o.join('');frames();bindGoogle($('claimBtn'));for(const b of R.querySelectorAll('button[data-a]'))b.onclick=()=>{const a=b.dataset.a;if(a==='close')closeResults();else if(a==='replay')watchMine();else if(a==='p1')watchP1();else if(a==='again'){closeResults();$(c.practiceOnly?'mLap':'mPractice').click();}else shareResult(a);};
- $('results').hidden=false;document.body.style.overflow='hidden';$('results').scrollTop=0;setTimeout(()=>R.querySelector('button[data-a]')?.focus({preventScroll:true}),50);}
+ $('results').hidden=false;document.body.style.overflow='hidden';$('results').scrollTop=0;fitBig(R);setTimeout(()=>R.querySelector('button[data-a]')?.focus({preventScroll:true}),50);}
 window.addEventListener('keydown',e=>{if(!$('results').hidden&&e.key==='Escape'){e.preventDefault();closeResults();}},true);
 // Live leaderboard: the server pushes at most one nudge every few seconds and says how widely to spread the refetch.
 // Nothing is fetched while racing or in a background tab. If the stream is refused (busy server), fall back to slow polling.
@@ -574,16 +593,13 @@ function goLive(){if(!online||liveSrc)return;if(typeof EventSource==='undefined'
  liveSrc.onerror=()=>{if(liveSrc&&liveSrc.readyState===2){liveSrc=null;startPoll();}};}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)pullBoard();});
 // Start playable at once in local mode; the leaderboard server, when there is one, is joined in the background.
-async function init(){attempt=storage.get(challenge.id);practiceBest=storage.get('redline-practice-'+Race.VERSION)||{};$('mName').value=storage.get('redline-name')||'';raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;ready=true;frames();specSheet();updateLobby();drawGhostPick();
+function drawLogo(){const el=document.querySelector('header .logo');if(!el)return;const rows=termGlyphs('HYZOOM',9,1.05/.6).rows;rows[rows.length-1]=rows[rows.length-1].replace(/\s+$/,'');el.innerHTML=rows.map((r,i)=>esc(r.replace(/\s+$/,''))+(i===rows.length-1?' <i>##</i>':'')).join('\n');}
+async function init(){drawLogo();attempt=storage.get(challenge.id);practiceBest=storage.get('redline-practice-'+Race.VERSION)||{};$('mName').value=storage.get('redline-name')||'';raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;ready=true;frames();specSheet();updateLobby();drawGhostPick();
  if(location.protocol==='file:')return;try{const data=await api('daily');if(active||startPending)return;online=true;const changed=data.challenge.id!==challenge.id;challenge=data.challenge;attempt=data.attempt;leaderboard=data.leaderboard;auth=data.auth||auth;if(changed){raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;}updateLobby();drawAuth();drawGhostPick();if(ghostOn&&ghostPick!=='best')loadRemoteGhost();loadChallenge();goLive();sendVisit();}catch{online=false;}}
-// Daily button: the whole button is a checkered flag on a pole, drawn in ASCII on a canvas, waving. DAILY RACE is set
-// in a hand-made 5x7 pixel alphabet, one '#' per pixel (widened to 7 characters so letters keep terminal proportions), so every
-// stroke sits exactly on the character grid. Each letter rides the wave as a solid block, so letters never shear. Once
+// Daily button: the whole button is a checkered flag on a pole, drawn in ASCII on a canvas, waving. DAILY RACE is traced
+// from the terminal font (termGlyphs), one '#' per covered cell, so every stroke sits exactly on the character grid. Each letter rides the wave as a solid block, so letters never shear. Once
 // today's run is used the flag waves gently with a greyed cloth, reads RESULTS in green, and opens the results.
 // About 20 frames a second while the lobby shows; faster on hover; a still frame for reduced motion.
-const FLAG_FONT={A:'.###.#...##...#######...##...##...#',C:'.#####....#....#....#....#.....####',D:'####.#...##...##...##...##...#####.',E:'######....#....####.#....#....#####',
- I:'#####..#....#....#....#....#..#####',L:'#....#....#....#....#....#....#####',R:'####.#...##...#####.#.#..#..#.#...#',S:'.#####....#.....###.....#....#####.',
- T:'#####..#....#....#....#....#....#..',U:'#...##...##...##...##...##...#.###.',Y:'#...##...#.#.#...#....#....#....#..',' ':'...................................'};
 let laneT=0,laneLast=0,laneHover=false,laneFrameAt=0,laneSubAt=0,laneCols=null,laneW=0;const laneReduced=matchMedia('(prefers-reduced-motion:reduce)');
 const flagLines=()=>attempt?'RESULTS':'DAILY RACE';
 function flagRGB(name,fb){const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim(),m=/^#([0-9a-f]{6})$/i.exec(v);if(!m)return fb;const n=parseInt(m[1],16);return [n>>16,n>>8&255,n&255];}
@@ -602,11 +618,11 @@ function laneDraw(t){const el=$('mStartLane');if(!el)return;if(!laneW||el.client
  // the ripple travels away from the pole: a whole-row lift per two columns, and light that follows the cloth's slope
  const wave=c=>{const u=(c-x0)/fw;return Math.sin(u*9-t*(done?1.4:3.2))*Math.min(1,u*4);},lift=c=>Math.round((wave(c)+1)/2*amp);
  const shade=c=>still?.8:Math.max(.3,Math.min(1.1,(done?.72:.68)+.35*(wave(c+2)-wave(c))*fw/9));
- // the lettering: each 5-pixel letter widened to 7 characters (inner columns repeated, so every vertical stroke stays one
- // character wide), which gives the proportions of terminal type; centred; each letter lifted by the wave at its centre
- const txt=flagLines(),lw=7,gap=2,COLMAP=[0,1,1,2,3,3,4],tw=txt.length*(lw+gap)-gap,tx=x0+Math.floor((fw-tw)/2),ty=top+Math.floor((fh-7)/2),ink=new Set(),near=new Set();
- [...txt].forEach((L,i)=>{const g=FLAG_FONT[L]||FLAG_FONT[' '],lx=tx+i*(lw+gap),dy=lift(lx+lw/2);
-  for(let r=0;r<7;r++)for(let c=0;c<lw;c++)if(g[r*5+COLMAP[c]]==='#'){const X=lx+c,Y=ty+r+dy;ink.add(X+','+Y);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)near.add((X+a)+','+(Y+b));}});
+ // the lettering: as tall as the cloth allows (smaller if it would not fit across), centred; each letter lifted by the wave at its centre
+ const txt=flagLines();let lr=Math.max(5,fh-2),G=termGlyphs(txt,lr,ch/cw);while(lr>5&&G.colsPer*txt.length>fw-4)G=termGlyphs(txt,--lr,ch/cw);
+ const lw=G.colsPer,tw=lw*txt.length,tx=x0+Math.floor((fw-tw)/2),ty=top+Math.floor((fh-lr)/2),ink=new Set(),near=new Set();
+ [...txt].forEach((L,i)=>{const lx=tx+i*lw,dy=lift(lx+lw/2);
+  for(let r=0;r<lr;r++)for(let c=0;c<lw;c++)if(G.rows[r][i*lw+c]==='#'){const X=lx+c,Y=ty+r+dy;ink.add(X+','+Y);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)near.add((X+a)+','+(Y+b));}});
  ctx.fillStyle=rgb(done?C.mut:C.ink,1);ctx.fillText('o',cw,0);for(let r=top;r<rows;r++)ctx.fillText('|',cw,r*ch);
  for(let c=x0;c<x0+fw;c++){const dy=lift(c&~1),k=shade(c);
   for(let r=0;r<fh;r++){const Y=top+r+dy,key=c+','+Y;if(Y>=rows)continue;
@@ -707,7 +723,7 @@ function launch(config,isRanked){if(!isRanked)sendEvent('practice_start',{car:co
 $('start').onclick=async()=>{if(!ready||attempt||startPending||active||finishBusy)return;if(!online&&storage.get(challenge.id)){attempt=storage.get(challenge.id);updateLobby();return;}startPending=true;$('start').disabled=true;let name=$('mName').value.trim()||guestName();const named=Names.check(name);if(!named.ok){$('mNote').textContent=named.error;$('mName').focus();startPending=false;$('start').disabled=false;return;}name=named.name;storage.set('redline-name',name);
 
  try{if(online){let data=await api('start',{day:challenge.day,name,assists:getAssists(Race.MAIN_CAR)});runningToken=data.token;challenge=data.challenge;}else storage.set(challenge.id,{status:'running'});attempt={status:'running'};drawBoard();launch(Race.withCar(challenge,Race.MAIN_CAR,online?challenge.assists:getAssists(Race.MAIN_CAR)),true);}
- catch(e){$('overlayDesc').textContent=e.message;try{let data=await api('daily');attempt=data.attempt;leaderboard=data.leaderboard;updateLobby();}catch{}}finally{startPending=false;$('start').disabled=!!attempt;}};
+ catch(e){/* a refused start is shown in the garage, where the player is looking */$('overlayDesc').textContent=e.message;try{let data=await api('daily');attempt=data.attempt;leaderboard=data.leaderboard;updateLobby();}catch{}$('mNote').textContent=e.message;}finally{startPending=false;$('start').disabled=!!attempt;}};
 $('practice').onclick=()=>{if(active||startPending||finishBusy||!ready)return;launch(Race.withCar(challenge,carBody,getAssists(carBody)),false);};
 $('lap').onclick=()=>{if(active||startPending||finishBusy||!ready)return;launch(Race.withCar(Race.fullLap(carBody),carBody,getAssists(carBody)),false);};
 function addInput(code){let last=runs.at(-1);if(last&&last[0]===code)last[1]++;else runs.push([code,1]);}
@@ -753,12 +769,11 @@ window.addEventListener('keyup',e=>{const k=aliases[e.key.toLowerCase()]||e.key.
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{if(!active)return;e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true;};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=false;});
 function setPause(value){if(replaying){replayAction('play');return;}paused=value;keys={};accumulator=0;$('pause').textContent=paused?'Resume':'Pause';banner(paused?'PAUSED':'',ranked?'':'[P] OR [ RESUME ] TO CONTINUE · [R] RESTART');if(!paused){goAt=performance.now()+700;measureAt=goAt;frameCount=0;slowWindows=0;fastWindows=0;windowHitch=false;lastCamT=performance.now();$('stage').focus({preventScroll:true});}}
 $('pause').onclick=()=>{if(active&&!ranked)setPause(!paused);};$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('stage').requestFullscreen)await $('stage').requestFullscreen();else document.body.classList.toggle('wide');}catch{document.body.classList.toggle('wide');}if(active)$('stage').focus({preventScroll:true});};
-// Block-letter countdown in the same 5-row font as the logo
-const FONT={'0':['#####','##  ##','##  ##','##  ##','#####'],'1':['  ##  ',' ###  ','  ##  ','  ##  ',' #### '],'2':['##### ','    ##',' #### ','##    ','######'],'3':['##### ','    ##','  ### ','    ##','##### '],G:['####','#   ','# ##','#  #','####'],O:['####','#  #','#  #','#  #','####'],P:['### ','#  #','### ','#   ','#   '],A:[' ## ','#  #','####','#  #','#  #'],U:['#  #','#  #','#  #','#  #','####'],S:['####','#   ','####','   #','####'],E:['####','#   ','### ','#   ','####'],D:['### ','#  #','#  #','#  #','### '],' ':['  ','  ','  ','  ','  ']};
+// Countdown / pause banner lettering in the terminal font (line-height .95 in its <pre>).
 // Countdown / pause banner: large block letters, colour per state, stage dimmed behind it.
 let bannerKey='';function banner(word,caption){const el=$('raceCountdown'),key=word?word+'|'+caption:'';if(key===bannerKey)return;bannerKey=key;
  el.hidden=!word;$('stage').classList.toggle('dim',!!word&&word!=='GO');if(!word)return;el.dataset.s=word;el.innerHTML='<span class="bigword">'+esc(bigText(word))+'</span>\n\n<span class="cap">'+esc(caption)+'</span>';}
-function bigText(t){return [0,1,2,3,4].map(r=>[...t].map(c=>(FONT[c]||FONT[' '])[r]).join('  ')).join('\n');}
+function bigText(t){return termText(t,11,.95/.6);}
 function tickClock(){let now=new Date(),end=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1),sec=Math.max(0,Math.floor((end-now)/1000));$('countdown').textContent=[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,'0')).join(':');}tickClock();setInterval(tickClock,1000);
 let prev=performance.now(),lastHud=0,lastState='';
 function loop(now){requestAnimationFrame(loop);let dt=Math.max(0,(now-prev)/1000);prev=now;if(dt>.2)windowHitch=true;try{
