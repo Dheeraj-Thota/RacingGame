@@ -30,7 +30,7 @@ button.abtn:hover:not(:disabled),button.abtn:focus-visible{text-decoration:none;
 /* The daily button's car: drives to the flag over a scrolling road, wheels spinning; faster on hover */
 /* The daily button's lane: an ASCII F1 car drives to a waving checkered flag (drawn by dailyLane() in client.js) */
 .abtn .ab-lane{display:block;contain:inline-size;margin:0 0 6px;white-space:pre;overflow:hidden;font-size:11px;line-height:1.15;font-weight:bold;letter-spacing:0;text-shadow:none;color:var(--accent)}
-.abtn .ab-lane .i{color:var(--ink);font-weight:normal}.abtn .ab-lane .t{color:var(--accent)}.abtn .ab-subrow .ab-sub{flex:1;min-width:0;margin:0}#menu .abtn .ab-go b{font-weight:normal;letter-spacing:.1em;font-size:inherit;min-width:0;color:inherit}.abtn .ab-lane:not(.big) .t{font-size:1.25em}/* Daily already raced: the flag hangs still and greys out; the button opens today's results */.abtn.abig.done{--fc:var(--line);color:var(--muted)}.abtn.done .ab-lane .t{color:var(--ink)}.abtn.done .ab-lane .i{color:var(--muted)}.abtn.done .ab-sub{color:var(--muted);white-space:normal}.abtn .ab-lane .m{color:var(--muted);font-weight:normal}.abtn .ab-lane .l{color:var(--line);font-weight:normal}
+.abtn .ab-lane .i{color:var(--ink);font-weight:normal}.abtn .ab-lane .t{color:var(--accent)}.abtn .ab-subrow .ab-sub{flex:1;min-width:0;margin:0}/* Daily button: solid, so the 3D view never shows through the flag */#mStart{background:var(--bg)}/* The daily flag canvas fills the button: compact, one line of lettering */.abtn .ab-flag{display:block;width:100%;height:64px;margin:0 0 8px}#menu .abtn .ab-go b{font-weight:normal;letter-spacing:.1em;font-size:inherit;min-width:0;color:inherit}.abtn .ab-lane:not(.big) .t{font-size:1.25em}/* Daily already raced: the flag hangs still and greys out; the button opens today's results */.abtn.abig.done{--fc:var(--line);color:var(--muted)}.abtn.done .ab-lane .t{color:var(--ink)}.abtn.done .ab-lane .i{color:var(--muted)}.abtn.done .ab-sub{color:var(--muted);white-space:normal}.abtn .ab-lane .m{color:var(--muted);font-weight:normal}.abtn .ab-lane .l{color:var(--line);font-weight:normal}
 @media(prefers-reduced-motion:reduce){.abtn .ab-go i{animation:none;opacity:.9}}
 .abtn.abig{--fc:color-mix(in srgb,var(--accent) 70%,var(--line));color:var(--accent);font-weight:bold;font-size:14px}
 .abtn.abig .ab-main{font-size:15px}
@@ -109,10 +109,10 @@ body:not(.racing) #reset{display:none}
 /* Phone and small-laptop lobby: the garage sits under the picture instead of covering it */
 @media(max-width:1100px){body:not(.racing) #stage{aspect-ratio:auto;overflow:visible;outline:0}body:not(.racing) #view{height:auto;aspect-ratio:16/9}body:not(.racing) #menu{position:static;margin-top:10px;min-width:0;padding:10px 12px}}.racing .rule{margin:4px 0}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr) 250px}}
-@media(max-width:700px){main{padding:10px}.layout{display:block}.racing main{max-width:100%}.hud{font-size:9px}#hudMain .big{font-size:22px}#map{font-size:6px}.logo{font-size:6px}}
+@media(max-width:700px){main{padding:10px}.layout{display:block}.layout>aside.side{margin-top:20px}.racing main{max-width:100%}.hud{font-size:9px}#hudMain .big{font-size:22px}#map{font-size:6px}.logo{font-size:6px}}
 @media(pointer:coarse){.racing .touchbar{display:flex}}
 .box[hidden]{display:none}#mName{background:transparent;border:0;border-bottom:1px dashed var(--muted);color:var(--ink);font:inherit;width:190px;padding:1px 2px;outline:none}#mName:focus{border-bottom-color:var(--accent)}#mAuthRow{min-height:44px;align-items:center}#mAuth{display:inline-flex;align-items:center;gap:10px;min-height:40px}#mAuthRow .mlab{align-self:center}#mAuth .muted{color:var(--muted)}.claim{margin:12px 0 6px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.claimline{font-size:1.15em}#claimBtn{margin:4px 0 2px}#mAuth .linkish{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}#ghostPick button{margin:0 6px 4px 0}.box[hidden],.mrow[hidden]{display:none}#results{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start}
-#results[hidden]{display:none}
+#results[hidden]{display:none}#overlayBox{margin-top:16px}
 #results .res{width:100%;max-width:640px;padding:36px 18px 60px;font-family:var(--mono);color:var(--ink)}
 .res .box{font-size:12.5px;line-height:var(--lh)}
 .res .box>div{margin:2px 0}
@@ -150,7 +150,7 @@ body:not(.racing) #reset{display:none}
 <div class="mrow"><span class="mlab">CAR</span><button class="arrow" id="mCarPrev" aria-label="Previous car">&lt;</button><b id="mCar">FORMULA '86</b><button class="arrow" id="mCarNext" aria-label="Next car">&gt;</button></div>
 <div class="mrow"><span class="mlab">PAINT</span><button class="arrow" id="mPaintPrev" aria-label="Previous paint">&lt;</button><b id="mPaint">WHITE</b><button class="arrow" id="mPaintNext" aria-label="Next paint">&gt;</button></div>
 <div class="mrow"><span class="mlab">AIDS</span><span id="mAssists"></span></div><div class="mrow"><span class="mlab"></span><button class="tog on" id="mDrift">DRIFT SETUP</button><button class="tog" id="mDefault">DEFAULTS</button></div><div class="mnote" id="mNote"></div>
-<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="abtn abig" id="mStart" data-title="DAILY" data-fh="=" aria-label="Daily ranked race"><span class="ab-lane" id="mStartLane" aria-hidden="true"></span><span class="ab-row ab-subrow"><span class="ab-sub" id="mStartSub"></span><span class="ab-go" id="mStartGo" aria-hidden="true"><i>&gt;</i><i>&gt;</i><i>&gt;</i></span></span></button></div></div>
+<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="abtn abig" id="mStart" data-fh="=" aria-label="Daily ranked race"><canvas class="ab-flag" id="mStartLane" aria-hidden="true"></canvas><span class="ab-row ab-subrow"><span class="ab-sub" id="mStartSub"></span><span class="ab-go" id="mStartGo" aria-hidden="true"><i>&gt;</i><i>&gt;</i><i>&gt;</i></span></span></button></div></div>
 <span id="cue"></span><pre class="hud" id="hudNext" aria-label="Next corner"></pre><div id="progress"></div><pre hidden id="raceCountdown"></pre></div>
 <div id="results" hidden role="dialog" aria-modal="true" aria-label="Results"><div class="res" id="resBody"></div></div>
 <div class="box lobbyonly" data-title="RESULT" id="overlayBox"><div id="overlay"><div class="dialog"><div class="eyebrow" id="overlayTag"></div><h2 id="overlayTitle"></h2><p id="overlayDesc"></p><pre id="resultCard"></pre></div><input hidden id="name"/><button hidden id="practice"></button><button hidden id="lap"></button><button hidden id="start"></button></div></div>
@@ -953,7 +953,7 @@ function updateLobby(){routeArt();sectorList();
  $('netLabel').textContent='';document.body.classList.remove('racing');$('overlay').hidden=false;
  $('overlayTag').textContent=attempt?'Daily challenge complete':'Daily challenge';$('overlayTitle').textContent=attempt?(attempt.status==='finished'?time(attempt.time):'Attempt used'):'Today’s race';$('overlayDesc').textContent=attempt?(attempt.guest?(auth.signedIn?'Guest run: in today\'s field, not on the leaderboard. Practice is unlimited.':'Your run is in today\'s field. Sign in to claim your leaderboard spot.'):'Your daily score is locked. Practice is unlimited.'):'One ranked attempt. Fastest time wins. Practice runs never count.';
  $('resultCard').textContent=lastRun?resultCard(lastRun.state,lastRun.config)+(lastRun.newBest?'\nNEW BEST'+(lastRun.prevBest?` (${(lastRun.state.time-lastRun.prevBest).toFixed(3)} s)`:'')+' · saved as your ghost':'')+traceChart(lastRun.trace,lastRun.ghostTrace):'';$('start').hidden=!!attempt;$('start').disabled=!ready;$('practice').disabled=!ready;$('lap').disabled=!ready;$('mStart').hidden=false;$('mStart').disabled=!ready;drawDailyButton();$('mPractice').disabled=!ready;$('mLap').disabled=!ready;
- $('perf').textContent='Ready · '+(gl?'GPU':'CPU');$('overlayBox').style.display=lastRun||attempt?'':'none';try{if(auth.required)drawAuth();}catch{}$('reset').disabled=true;$('pause').hidden=true;drawBoard();}
+ $('perf').textContent='Ready · '+(gl?'GPU':'CPU');/* after the daily, the daily button itself shows the result */$('overlayBox').style.display=lastRun?'':'none';try{if(auth.required)drawAuth();}catch{}$('reset').disabled=true;$('pause').hidden=true;drawBoard();}
 // Ranked runs need a Google account when the server has sign-in turned on (one ranked attempt per account per day).
 let auth={required:false,signedIn:true,clientId:null,guest:false};
 // Race first: nothing stands between a visitor and the daily. The sign-in row appears only when there is something to do
@@ -1117,47 +1117,57 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)pu
 // Start playable at once in local mode; the leaderboard server, when there is one, is joined in the background.
 async function init(){attempt=storage.get(challenge.id);practiceBest=storage.get('redline-practice-'+Race.VERSION)||{};$('mName').value=storage.get('redline-name')||'';raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;ready=true;frames();specSheet();updateLobby();drawGhostPick();
  if(location.protocol==='file:')return;try{const data=await api('daily');if(active||startPending)return;online=true;const changed=data.challenge.id!==challenge.id;challenge=data.challenge;attempt=data.attempt;leaderboard=data.leaderboard;auth=data.auth||auth;if(changed){raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;}updateLobby();drawAuth();drawGhostPick();if(ghostOn&&ghostPick!=='best')loadRemoteGhost();loadChallenge();goLive();sendVisit();}catch{online=false;}}
-// Daily button: a checkered flag on a pole, waving, with DAILY RANKED RACE across it in block letters (small plain
-// letters on narrow screens). Once today's run is used it hangs still, greyed, reads DAILY DONE, and opens the results.
-// Drawn as text about 20 times a second while the lobby shows; faster on hover; one still frame for reduced motion.
-const FLAG_FONT={D:['#### ','#   #','#   #','#   #','#### '],A:[' ### ','#   #','#####','#   #','#   #'],I:['###',' # ',' # ',' # ','###'],
- L:['#    ','#    ','#    ','#    ','#####'],Y:['#   #',' # # ','  #  ','  #  ','  #  '],R:['#### ','#   #','#### ','#  # ','#   #'],
- N:['#   #','##  #','# # #','#  ##','#   #'],K:['#   #','#  # ','###  ','#  # ','#   #'],E:['#####','#    ','#### ','#    ','#####'],
- C:[' ####','#    ','#    ','#    ',' ####'],O:[' ### ','#   #','#   #','#   #',' ### '],' ':['  ','  ','  ','  ','  ']};
-function flagGlyphs(txt){const rows=['','','','',''];[...txt].forEach((ch,i)=>{const g=FLAG_FONT[ch]||FLAG_FONT[' '];for(let r=0;r<5;r++)rows[r]+=(i?' ':'')+g[r];});return rows;}
-const FLAG_MIN_FS=7,FLAG_GAP=4,flagW=big=>big?20:14,flagNeed=big=>2+flagW(big)+FLAG_GAP+(big?flagGlyphs('DAILY RANKED RACE')[0].length:19)+1;
-let laneT=0,laneLast=0,laneHover=false,laneW=0,laneBig=false,laneFrameAt=0,laneKey='',laneSubAt=0;const laneReduced=matchMedia('(prefers-reduced-motion:reduce)');
-const flagText=()=>attempt?'DAILY DONE':'DAILY RANKED RACE';
-// Block letters when they fit at 7px or larger (shrinking the font as needed); otherwise plain letters at full size.
-function laneSize(){const el=$('mStartLane');if(!el)return;el.style.fontSize='';const charW=()=>{const pr=document.createElement('span');pr.textContent='0'.repeat(20);el.append(pr);const w=pr.getBoundingClientRect().width/20;pr.remove();return w||6.6;};
- const avail=el.clientWidth;let cw=charW();const fs=parseFloat(getComputedStyle(el).fontSize)||11,need=flagNeed(true);
- laneBig=avail/cw*fs/FLAG_MIN_FS>=need;if(laneBig&&avail/cw<need){el.style.fontSize=Math.max(FLAG_MIN_FS,fs*avail/(cw*need)).toFixed(2)+'px';cw=charW();}
- laneW=Math.max(24,Math.floor(avail/cw));laneKey=flagText();}
-// A checkered flag waving on its pole, with the words held steady beside it so they stay readable.
-function laneDraw(t){const el=$('mStartLane');if(!el)return;if(!laneW||laneKey!==flagText())laneSize();const still=!!attempt||laneReduced.matches;
- const big=laneBig,text=big?flagGlyphs(flagText()):[flagText()],FW=flagW(big),CH=big?5:4,WAVE=1,H=1+CH+WAVE,W=laneW,g=Array.from({length:H},()=>Array(W).fill(null));
- const put=(r,c,ch,cl)=>{if(c>=0&&c<W&&r>=0&&r<H)g[r][c]=[ch,cl];};
- put(0,0,'o','i');for(let r=1;r<H;r++)put(r,0,'|','i');
- // the ripple travels away from the pole, one checker square at a time; a done (or reduced-motion) flag hangs flat
- const x0=2,off=c=>{if(still)return 0;const k=(c-x0)>>1;return k<1?0:Math.round((Math.sin(k*1.05-t*4.2)+1)/2*WAVE);};
- for(let c=x0;c<x0+FW;c++){const o=off(c),shade=off(c+2)>o;if(c===x0)put(1+o,1,'-','i');
-  for(let r=0;r<CH;r++)if((((c-x0)>>1)+r)%2===0)put(1+o+r,c,shade?':':'#',shade?'m':'i');}
- const tx=x0+FW+FLAG_GAP,ty=Math.round((H-text.length)/2);
- text.forEach((row,r)=>{for(let c=0;c<row.length;c++)if(row[c]!==' ')put(ty+r,tx+c,row[c],'t');});
- el.classList.toggle('big',big);el.innerHTML=g.map(row=>row.map(v=>!v?' ':v[1]?`<span class="${v[1]}">${esc(v[0])}</span>`:esc(v[0])).join('')).join('\n');}
+// Daily button: the whole button is a checkered flag on a pole, drawn in ASCII on a canvas, waving. DAILY RACE is set
+// in a hand-made 5x7 pixel alphabet, one '#' per pixel (widened to 7 characters so letters keep terminal proportions), so every
+// stroke sits exactly on the character grid. Each letter rides the wave as a solid block, so letters never shear. Once
+// today's run is used the flag waves gently with a greyed cloth, reads RESULTS in green, and opens the results.
+// About 20 frames a second while the lobby shows; faster on hover; a still frame for reduced motion.
+const FLAG_FONT={A:'.###.#...##...#######...##...##...#',C:'.#####....#....#....#....#.....####',D:'####.#...##...##...##...##...#####.',E:'######....#....####.#....#....#####',
+ I:'#####..#....#....#....#....#..#####',L:'#....#....#....#....#....#....#####',R:'####.#...##...#####.#.#..#..#.#...#',S:'.#####....#.....###.....#....#####.',
+ T:'#####..#....#....#....#....#....#..',U:'#...##...##...##...##...##...#.###.',Y:'#...##...#.#.#...#....#....#....#..',' ':'...................................'};
+let laneT=0,laneLast=0,laneHover=false,laneFrameAt=0,laneSubAt=0,laneCols=null,laneW=0;const laneReduced=matchMedia('(prefers-reduced-motion:reduce)');
+const flagLines=()=>attempt?'RESULTS':'DAILY RACE';
+function flagRGB(name,fb){const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim(),m=/^#([0-9a-f]{6})$/i.exec(v);if(!m)return fb;const n=parseInt(m[1],16);return [n>>16,n>>8&255,n&255];}
+function laneSize(){const el=$('mStartLane');if(!el)return;const d=window.devicePixelRatio||1,W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+ el.width=Math.round(W*d);el.height=Math.round(H*d);laneW=W;
+ laneCols={acc:flagRGB('--accent',[216,240,120]),ink:flagRGB('--ink',[229,230,217]),mut:flagRGB('--muted',[143,157,151]),line:flagRGB('--line',[74,90,82])};}
+function laneDraw(t){const el=$('mStartLane');if(!el)return;if(!laneW||el.clientWidth!==laneW)laneSize();if(!laneCols)return;
+ const ctx=el.getContext('2d'),done=!!attempt,still=laneReduced.matches,PW=el.width,PH=el.height,C=laneCols;
+ // Crisp: cells, font size and every position are whole device pixels, so no glyph lands between pixels.
+ // 13 rows of cloth (7-row letters plus room to wave); never under 4 device pixels per character.
+ const ch=Math.max(7,Math.floor(PH/13)),cw=Math.max(4,Math.round(ch/1.75)),cols=Math.floor(PW/cw),rows=Math.floor(PH/ch);
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,PW,PH);
+ const mono=getComputedStyle(document.documentElement).getPropertyValue('--mono').trim()||'monospace';ctx.font=`${Math.round(cw/.6)}px ${mono}`;ctx.textBaseline='top';
+ const rgb=(c,k)=>`rgb(${Math.min(255,c[0]*k)|0},${Math.min(255,c[1]*k)|0},${Math.min(255,c[2]*k)|0})`,cells=new Map(),add=(c,x,y,s)=>{let b=cells.get(c);if(!b)cells.set(c,b=[]);b.push(x,y,s);};
+ const x0=3,fw=cols-x0-1,top=1,fh=rows-top-1,amp=still?0:1;
+ // the ripple travels away from the pole: a whole-row lift per two columns, and light that follows the cloth's slope
+ const wave=c=>{const u=(c-x0)/fw;return Math.sin(u*9-t*(done?1.4:3.2))*Math.min(1,u*4);},lift=c=>Math.round((wave(c)+1)/2*amp);
+ const shade=c=>still?.8:Math.max(.3,Math.min(1.1,(done?.72:.68)+.35*(wave(c+2)-wave(c))*fw/9));
+ // the lettering: each 5-pixel letter widened to 7 characters (inner columns repeated, so every vertical stroke stays one
+ // character wide), which gives the proportions of terminal type; centred; each letter lifted by the wave at its centre
+ const txt=flagLines(),lw=7,gap=2,COLMAP=[0,1,1,2,3,3,4],tw=txt.length*(lw+gap)-gap,tx=x0+Math.floor((fw-tw)/2),ty=top+Math.floor((fh-7)/2),ink=new Set(),near=new Set();
+ [...txt].forEach((L,i)=>{const g=FLAG_FONT[L]||FLAG_FONT[' '],lx=tx+i*(lw+gap),dy=lift(lx+lw/2);
+  for(let r=0;r<7;r++)for(let c=0;c<lw;c++)if(g[r*5+COLMAP[c]]==='#'){const X=lx+c,Y=ty+r+dy;ink.add(X+','+Y);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)near.add((X+a)+','+(Y+b));}});
+ ctx.fillStyle=rgb(done?C.mut:C.ink,1);ctx.fillText('o',cw,0);for(let r=top;r<rows;r++)ctx.fillText('|',cw,r*ch);
+ for(let c=x0;c<x0+fw;c++){const dy=lift(c&~1),k=shade(c);
+  for(let r=0;r<fh;r++){const Y=top+r+dy,key=c+','+Y;if(Y>=rows)continue;
+   if(ink.has(key)){add(rgb(C.acc,Math.min(1.12,.9+.2*k)),c*cw,Y*ch,'#');continue;}
+   if(near.has(key)||((((c-x0)/fw*14)|0)+((r/fh*3)|0))%2)continue;
+   add(rgb(done?C.line:C.mut,done?.9:Math.min(1.1,.5+.55*k)),c*cw,Y*ch,k>.85?'+':k>.6?':':'.');}}
+ for(const [c,a] of cells){ctx.fillStyle=c;for(let i=0;i<a.length;i+=3)ctx.fillText(a[i+2],a[i],a[i+1]);}}
 // The daily resets at 00:00 UTC.
 function untilNextDaily(){const n=new Date(),next=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1),m=Math.max(0,Math.ceil((next-n)/60000));return `${Math.floor(m/60)}H ${String(m%60).padStart(2,'0')}M`;}
 function dailyDoneSub(){const a=attempt,you=leaderboard?.you,res=a.status==='finished'?time(a.time):'DNF';
  const place=a.status!=='finished'||!you?'':you.guest?(you.wouldBe?` · GUEST · WOULD BE P${you.wouldBe}`:' · GUEST'):you.rank?` · P${you.rank} OF ${leaderboard.total}`:'';
  return `DONE · ${res}${place} · NEXT IN ${untilNextDaily()}`;}
 function drawDailyButton(){const b=$('mStart');if(!b)return;const done=!!attempt;b.classList.toggle('done',done);
- b.setAttribute('aria-label',done?'Daily race done. View today\'s results':'Daily ranked race');
+ b.setAttribute('aria-label',done?'Today\'s results':'Daily ranked race');
  $('mStartSub').textContent=done?dailyDoneSub():`S${String(challenge.number).padStart(2,'0')} · ${challenge.name.toUpperCase()} · ${(challenge.length/1000).toFixed(2)} KM`;
- $('mStartGo').innerHTML=done?'<b>RESULTS &gt;</b>':'<i>&gt;</i><i>&gt;</i><i>&gt;</i>';laneFrameAt=0;laneSubAt=performance.now();}
+ $('mStartGo').innerHTML=done?'<b>&gt;</b>':'<i>&gt;</i><i>&gt;</i><i>&gt;</i>';laneFrameAt=0;laneSubAt=performance.now();}
 // Today's run is used: show its results (this run's stats and replay only when the last run was the ranked one).
 function openDailyResults(){if(!attempt)return;const keepRun=lastRun,keepRes=latestResult;if(!lastRun?.ranked)lastRun=null;latestResult=attempt;try{showResults(true);}finally{lastRun=keepRun;latestResult=keepRes;}}
 function laneTick(now){requestAnimationFrame(laneTick);const btn=$('mStart');if(!btn||btn.hidden||active||document.hidden||!ready)return;
- if(attempt){if(now-laneSubAt>15000){laneSubAt=now;$('mStartSub').textContent=dailyDoneSub();}if(!laneFrameAt){laneDraw(0);laneFrameAt=1;}return;}
+ if(attempt&&now-laneSubAt>15000){laneSubAt=now;$('mStartSub').textContent=dailyDoneSub();}
  if(laneReduced.matches){if(!laneFrameAt){laneDraw(0);laneFrameAt=1;}return;}
  const dt=Math.min(.1,(now-(laneLast||now))/1000);laneLast=now;laneT+=dt*(laneHover?2.2:1);if(now-laneFrameAt<48)return;laneFrameAt=now;laneDraw(laneT);}
 {const b=$('mStart');if(b){b.addEventListener('mouseenter',()=>laneHover=true);b.addEventListener('mouseleave',()=>laneHover=false);b.addEventListener('focus',()=>laneHover=true);b.addEventListener('blur',()=>laneHover=false);}
