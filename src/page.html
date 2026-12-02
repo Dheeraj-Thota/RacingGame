@@ -29,8 +29,8 @@ button.abtn:hover:not(:disabled),button.abtn:focus-visible{text-decoration:none;
 @keyframes abgo{0%,100%{opacity:.25}35%{opacity:1}}
 /* The daily button's car: drives to the flag over a scrolling road, wheels spinning; faster on hover */
 /* The daily button's lane: an ASCII F1 car drives to a waving checkered flag (drawn by dailyLane() in client.js) */
-.abtn .ab-lane{display:block;contain:inline-size;margin:8px 0 0;white-space:pre;overflow:hidden;font-size:11px;line-height:1.15;font-weight:bold;letter-spacing:0;text-shadow:none;color:var(--accent)}
-.abtn .ab-lane .i{color:var(--ink);font-weight:normal}.abtn .ab-lane .m{color:var(--muted);font-weight:normal}.abtn .ab-lane .l{color:var(--line);font-weight:normal}
+.abtn .ab-lane{display:block;contain:inline-size;margin:0 0 6px;white-space:pre;overflow:hidden;font-size:11px;line-height:1.15;font-weight:bold;letter-spacing:0;text-shadow:none;color:var(--accent)}
+.abtn .ab-lane .i{color:var(--ink);font-weight:normal}.abtn .ab-lane .t{color:var(--accent)}.abtn .ab-subrow .ab-sub{flex:1;min-width:0;margin:0}#menu .abtn .ab-go b{font-weight:normal;letter-spacing:.1em;font-size:inherit;min-width:0;color:inherit}.abtn .ab-lane:not(.big) .t{font-size:1.25em}/* Daily already raced: the flag hangs still and greys out; the button opens today's results */.abtn.abig.done{--fc:var(--line);color:var(--muted)}.abtn.done .ab-lane .t{color:var(--ink)}.abtn.done .ab-lane .i{color:var(--muted)}.abtn.done .ab-sub{color:var(--muted);white-space:normal}.abtn .ab-lane .m{color:var(--muted);font-weight:normal}.abtn .ab-lane .l{color:var(--line);font-weight:normal}
 @media(prefers-reduced-motion:reduce){.abtn .ab-go i{animation:none;opacity:.9}}
 .abtn.abig{--fc:color-mix(in srgb,var(--accent) 70%,var(--line));color:var(--accent);font-weight:bold;font-size:14px}
 .abtn.abig .ab-main{font-size:15px}
@@ -129,7 +129,8 @@ body:not(.racing) #reset{display:none}
 .challenge-banner{color:var(--amber)}
 #replayBar{position:absolute;left:12px;right:12px;bottom:12px;z-index:6;background:rgba(13,18,19,.86);padding:8px 12px;font-size:12px;line-height:1.6;font-family:var(--mono)}
 #replayBar[hidden]{display:none}body.replaying #hudCar,body.replaying #hudPed{display:none}#rpTrack{color:var(--accent);cursor:pointer;white-space:pre;user-select:none;letter-spacing:0}#rpBtns .tog{font-size:12px;margin-right:10px}#rpBtns .tog.on{color:var(--accent)}.rpKeys{font-size:11px}
-#menu[hidden]{display:none}</style></head><body><main>
+#menu[hidden]{display:none}
+/* Pressed: any button turns the theme colour while held, and for a beat after a tap (.pressed, set in client.js) */button:active:not(:disabled),button.pressed{color:var(--accent)!important;--fc:var(--accent)!important;text-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}button.pressed:before,button.pressed:after,button:active:not(:disabled)::before,button:active:not(:disabled)::after{color:var(--accent)!important}button:active:not(:disabled) b,button.pressed b{color:var(--accent)!important}</style></head><body><main>
 <header><pre class="logo" aria-label="Hyzoom">#    # #   # #####  ####   ####  #     #
 #    #  # #     #  #    # #    # ##   ##
 ######   #     #   #    # #    # # # # #
@@ -149,7 +150,7 @@ body:not(.racing) #reset{display:none}
 <div class="mrow"><span class="mlab">CAR</span><button class="arrow" id="mCarPrev" aria-label="Previous car">&lt;</button><b id="mCar">FORMULA '86</b><button class="arrow" id="mCarNext" aria-label="Next car">&gt;</button></div>
 <div class="mrow"><span class="mlab">PAINT</span><button class="arrow" id="mPaintPrev" aria-label="Previous paint">&lt;</button><b id="mPaint">WHITE</b><button class="arrow" id="mPaintNext" aria-label="Next paint">&gt;</button></div>
 <div class="mrow"><span class="mlab">AIDS</span><span id="mAssists"></span></div><div class="mrow"><span class="mlab"></span><button class="tog on" id="mDrift">DRIFT SETUP</button><button class="tog" id="mDefault">DEFAULTS</button></div><div class="mnote" id="mNote"></div>
-<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="abtn abig" id="mStart" data-title="DAILY" data-fh="="><span class="ab-row"><span class="ab-main">&gt; RACE TODAY'S SECTOR</span><span class="ab-go" aria-hidden="true"><i>&gt;</i><i>&gt;</i><i>&gt;</i></span></span><span class="ab-sub" id="mStartSub"></span><span class="ab-lane" id="mStartLane" aria-hidden="true"></span></button></div></div>
+<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="abtn abig" id="mStart" data-title="DAILY" data-fh="=" aria-label="Daily ranked race"><span class="ab-lane" id="mStartLane" aria-hidden="true"></span><span class="ab-row ab-subrow"><span class="ab-sub" id="mStartSub"></span><span class="ab-go" id="mStartGo" aria-hidden="true"><i>&gt;</i><i>&gt;</i><i>&gt;</i></span></span></button></div></div>
 <span id="cue"></span><pre class="hud" id="hudNext" aria-label="Next corner"></pre><div id="progress"></div><pre hidden id="raceCountdown"></pre></div>
 <div id="results" hidden role="dialog" aria-modal="true" aria-label="Results"><div class="res" id="resBody"></div></div>
 <div class="box lobbyonly" data-title="RESULT" id="overlayBox"><div id="overlay"><div class="dialog"><div class="eyebrow" id="overlayTag"></div><h2 id="overlayTitle"></h2><p id="overlayDesc"></p><pre id="resultCard"></pre></div><input hidden id="name"/><button hidden id="practice"></button><button hidden id="lap"></button><button hidden id="start"></button></div></div>

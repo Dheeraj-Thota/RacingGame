@@ -29,8 +29,8 @@ button.abtn:hover:not(:disabled),button.abtn:focus-visible{text-decoration:none;
 @keyframes abgo{0%,100%{opacity:.25}35%{opacity:1}}
 /* The daily button's car: drives to the flag over a scrolling road, wheels spinning; faster on hover */
 /* The daily button's lane: an ASCII F1 car drives to a waving checkered flag (drawn by dailyLane() in client.js) */
-.abtn .ab-lane{display:block;contain:inline-size;margin:8px 0 0;white-space:pre;overflow:hidden;font-size:11px;line-height:1.15;font-weight:bold;letter-spacing:0;text-shadow:none;color:var(--accent)}
-.abtn .ab-lane .i{color:var(--ink);font-weight:normal}.abtn .ab-lane .m{color:var(--muted);font-weight:normal}.abtn .ab-lane .l{color:var(--line);font-weight:normal}
+.abtn .ab-lane{display:block;contain:inline-size;margin:0 0 6px;white-space:pre;overflow:hidden;font-size:11px;line-height:1.15;font-weight:bold;letter-spacing:0;text-shadow:none;color:var(--accent)}
+.abtn .ab-lane .i{color:var(--ink);font-weight:normal}.abtn .ab-lane .t{color:var(--accent)}.abtn .ab-subrow .ab-sub{flex:1;min-width:0;margin:0}#menu .abtn .ab-go b{font-weight:normal;letter-spacing:.1em;font-size:inherit;min-width:0;color:inherit}.abtn .ab-lane:not(.big) .t{font-size:1.25em}/* Daily already raced: the flag hangs still and greys out; the button opens today's results */.abtn.abig.done{--fc:var(--line);color:var(--muted)}.abtn.done .ab-lane .t{color:var(--ink)}.abtn.done .ab-lane .i{color:var(--muted)}.abtn.done .ab-sub{color:var(--muted);white-space:normal}.abtn .ab-lane .m{color:var(--muted);font-weight:normal}.abtn .ab-lane .l{color:var(--line);font-weight:normal}
 @media(prefers-reduced-motion:reduce){.abtn .ab-go i{animation:none;opacity:.9}}
 .abtn.abig{--fc:color-mix(in srgb,var(--accent) 70%,var(--line));color:var(--accent);font-weight:bold;font-size:14px}
 .abtn.abig .ab-main{font-size:15px}
@@ -129,7 +129,8 @@ body:not(.racing) #reset{display:none}
 .challenge-banner{color:var(--amber)}
 #replayBar{position:absolute;left:12px;right:12px;bottom:12px;z-index:6;background:rgba(13,18,19,.86);padding:8px 12px;font-size:12px;line-height:1.6;font-family:var(--mono)}
 #replayBar[hidden]{display:none}body.replaying #hudCar,body.replaying #hudPed{display:none}#rpTrack{color:var(--accent);cursor:pointer;white-space:pre;user-select:none;letter-spacing:0}#rpBtns .tog{font-size:12px;margin-right:10px}#rpBtns .tog.on{color:var(--accent)}.rpKeys{font-size:11px}
-#menu[hidden]{display:none}</style></head><body><main>
+#menu[hidden]{display:none}
+/* Pressed: any button turns the theme colour while held, and for a beat after a tap (.pressed, set in client.js) */button:active:not(:disabled),button.pressed{color:var(--accent)!important;--fc:var(--accent)!important;text-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}button.pressed:before,button.pressed:after,button:active:not(:disabled)::before,button:active:not(:disabled)::after{color:var(--accent)!important}button:active:not(:disabled) b,button.pressed b{color:var(--accent)!important}</style></head><body><main>
 <header><pre class="logo" aria-label="Hyzoom">#    # #   # #####  ####   ####  #     #
 #    #  # #     #  #    # #    # ##   ##
 ######   #     #   #    # #    # # # # #
@@ -149,7 +150,7 @@ body:not(.racing) #reset{display:none}
 <div class="mrow"><span class="mlab">CAR</span><button class="arrow" id="mCarPrev" aria-label="Previous car">&lt;</button><b id="mCar">FORMULA '86</b><button class="arrow" id="mCarNext" aria-label="Next car">&gt;</button></div>
 <div class="mrow"><span class="mlab">PAINT</span><button class="arrow" id="mPaintPrev" aria-label="Previous paint">&lt;</button><b id="mPaint">WHITE</b><button class="arrow" id="mPaintNext" aria-label="Next paint">&gt;</button></div>
 <div class="mrow"><span class="mlab">AIDS</span><span id="mAssists"></span></div><div class="mrow"><span class="mlab"></span><button class="tog on" id="mDrift">DRIFT SETUP</button><button class="tog" id="mDefault">DEFAULTS</button></div><div class="mnote" id="mNote"></div>
-<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="abtn abig" id="mStart" data-title="DAILY" data-fh="="><span class="ab-row"><span class="ab-main">&gt; RACE TODAY'S SECTOR</span><span class="ab-go" aria-hidden="true"><i>&gt;</i><i>&gt;</i><i>&gt;</i></span></span><span class="ab-sub" id="mStartSub"></span><span class="ab-lane" id="mStartLane" aria-hidden="true"></span></button></div></div>
+<div class="mbtns"><button id="mPractice">Practice sector</button><button id="mLap">Full lap</button><button class="abtn abig" id="mStart" data-title="DAILY" data-fh="=" aria-label="Daily ranked race"><span class="ab-lane" id="mStartLane" aria-hidden="true"></span><span class="ab-row ab-subrow"><span class="ab-sub" id="mStartSub"></span><span class="ab-go" id="mStartGo" aria-hidden="true"><i>&gt;</i><i>&gt;</i><i>&gt;</i></span></span></button></div></div>
 <span id="cue"></span><pre class="hud" id="hudNext" aria-label="Next corner"></pre><div id="progress"></div><pre hidden id="raceCountdown"></pre></div>
 <div id="results" hidden role="dialog" aria-modal="true" aria-label="Results"><div class="res" id="resBody"></div></div>
 <div class="box lobbyonly" data-title="RESULT" id="overlayBox"><div id="overlay"><div class="dialog"><div class="eyebrow" id="overlayTag"></div><h2 id="overlayTitle"></h2><p id="overlayDesc"></p><pre id="resultCard"></pre></div><input hidden id="name"/><button hidden id="practice"></button><button hidden id="lap"></button><button hidden id="start"></button></div></div>
@@ -947,11 +948,11 @@ function specSheet(){const C=Race.spec(carBody),pk=Math.max(...C.torque.map(([r,
 function resultCard(st,c){if(!st)return '';const W=34,row=(k,val)=>'| '+padE(k,10)+padE(val,W-14)+' |',line='+'+'-'.repeat(W-2)+'+';
  return [line,row('RUN',(c.practiceOnly?'FULL LAP · 20.8 km':'SECTOR '+c.number)),row('CAR',c.carName||''),...(c.practiceOnly?[]:[row('',c.name)]),row('TIME',st.time!=null?time(st.time):'DNF'),row('PENALTY','+'+st.penalty.toFixed(1)+' s'),row('CONTACTS',String(st.collisions)),row('TOP SPEED',(st.maxSpeed*3.6).toFixed(0)+' km/h'),...(st.driftBest>20?[row('BEST DRIFT',String(Math.round(st.driftBest)))]:[]),line].join('\n');}
 function updateLobby(){routeArt();sectorList();
- $('stageMode').textContent='DAILY / '+String(challenge.number).padStart(2,'0');$('mStartSub').textContent=`S${String(challenge.number).padStart(2,'0')} · ${challenge.name.toUpperCase()} · ${(challenge.length/1000).toFixed(2)} KM`;$('dailyLabel').textContent='Daily time trial · '+challenge.day;$('sectorTitle').textContent='Nürburgring Nordschleife';
+ $('stageMode').textContent='DAILY / '+String(challenge.number).padStart(2,'0');$('dailyLabel').textContent='Daily time trial · '+challenge.day;$('sectorTitle').textContent='Nürburgring Nordschleife';
  $('sectorLabel').textContent=`Sector ${String(challenge.number).padStart(2,'0')} of ${Race.sectors.length} · ${challenge.name} · ${(challenge.length/1000).toFixed(2)} km · rolling start ${Math.round(challenge.rolling*3.6)} km/h · dry · daily car ${challenge.carName}`;
  $('netLabel').textContent='';document.body.classList.remove('racing');$('overlay').hidden=false;
  $('overlayTag').textContent=attempt?'Daily challenge complete':'Daily challenge';$('overlayTitle').textContent=attempt?(attempt.status==='finished'?time(attempt.time):'Attempt used'):'Today’s race';$('overlayDesc').textContent=attempt?(attempt.guest?(auth.signedIn?'Guest run: in today\'s field, not on the leaderboard. Practice is unlimited.':'Your run is in today\'s field. Sign in to claim your leaderboard spot.'):'Your daily score is locked. Practice is unlimited.'):'One ranked attempt. Fastest time wins. Practice runs never count.';
- $('resultCard').textContent=lastRun?resultCard(lastRun.state,lastRun.config)+(lastRun.newBest?'\nNEW BEST'+(lastRun.prevBest?` (${(lastRun.state.time-lastRun.prevBest).toFixed(3)} s)`:'')+' · saved as your ghost':'')+traceChart(lastRun.trace,lastRun.ghostTrace):'';$('start').hidden=!!attempt;$('start').disabled=!ready;$('practice').disabled=!ready;$('lap').disabled=!ready;$('mStart').hidden=!!attempt;$('mStart').disabled=!ready;$('mPractice').disabled=!ready;$('mLap').disabled=!ready;
+ $('resultCard').textContent=lastRun?resultCard(lastRun.state,lastRun.config)+(lastRun.newBest?'\nNEW BEST'+(lastRun.prevBest?` (${(lastRun.state.time-lastRun.prevBest).toFixed(3)} s)`:'')+' · saved as your ghost':'')+traceChart(lastRun.trace,lastRun.ghostTrace):'';$('start').hidden=!!attempt;$('start').disabled=!ready;$('practice').disabled=!ready;$('lap').disabled=!ready;$('mStart').hidden=false;$('mStart').disabled=!ready;drawDailyButton();$('mPractice').disabled=!ready;$('mLap').disabled=!ready;
  $('perf').textContent='Ready · '+(gl?'GPU':'CPU');$('overlayBox').style.display=lastRun||attempt?'':'none';try{if(auth.required)drawAuth();}catch{}$('reset').disabled=true;$('pause').hidden=true;drawBoard();}
 // Ranked runs need a Google account when the server has sign-in turned on (one ranked attempt per account per day).
 let auth={required:false,signedIn:true,clientId:null,guest:false};
@@ -1116,61 +1117,120 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)pu
 // Start playable at once in local mode; the leaderboard server, when there is one, is joined in the background.
 async function init(){attempt=storage.get(challenge.id);practiceBest=storage.get('redline-practice-'+Race.VERSION)||{};$('mName').value=storage.get('redline-name')||'';raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;ready=true;frames();specSheet();updateLobby();drawGhostPick();
  if(location.protocol==='file:')return;try{const data=await api('daily');if(active||startPending)return;online=true;const changed=data.challenge.id!==challenge.id;challenge=data.challenge;attempt=data.attempt;leaderboard=data.leaderboard;auth=data.auth||auth;if(changed){raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;}updateLobby();drawAuth();drawGhostPick();if(ghostOn&&ghostPick!=='best')loadRemoteGhost();loadChallenge();goLive();sendVisit();}catch{online=false;}}
-// Daily button lane: an ASCII F1 car (big open wheels, rear wing, engine-cover hump, long nose) drives to a waving
-// checkered flag over a scrolling road. Drawn as text about 20 times a second while the lobby shows; faster on hover;
-// a still frame for reduced motion. The font shrinks on narrow screens so the whole car fits.
-const LANE_H=8,LANE_MIN_W=84,HUBS=['--','\\\\','||','//'];
-const laneCar=h=>[" ________            __.------._","|        |     _.-'           `.","|_ .----. _.-'                  \\   _/o \\    .----.",
- "  / .--. \\______________________\\___/____\\__/ .--. \\_","  | ("+h+") ||    [=======]          |         | ("+h+") | \\",
- "  \\ '--' /|                       |         \\ '--' /  \\___","   '----' \\_______________________|_________ '----' [=======>"];
-const LANE_CAR_W=Math.max(...laneCar('--').map(r=>r.length));
-let laneT=0,laneLast=0,laneHover=false,laneW=0,laneFrameAt=0;const laneReduced=matchMedia('(prefers-reduced-motion:reduce)');
+// Daily button: a checkered flag on a pole, waving, with DAILY RANKED RACE across it in block letters (small plain
+// letters on narrow screens). Once today's run is used it hangs still, greyed, reads DAILY DONE, and opens the results.
+// Drawn as text about 20 times a second while the lobby shows; faster on hover; one still frame for reduced motion.
+const FLAG_FONT={D:['#### ','#   #','#   #','#   #','#### '],A:[' ### ','#   #','#####','#   #','#   #'],I:['###',' # ',' # ',' # ','###'],
+ L:['#    ','#    ','#    ','#    ','#####'],Y:['#   #',' # # ','  #  ','  #  ','  #  '],R:['#### ','#   #','#### ','#  # ','#   #'],
+ N:['#   #','##  #','# # #','#  ##','#   #'],K:['#   #','#  # ','###  ','#  # ','#   #'],E:['#####','#    ','#### ','#    ','#####'],
+ C:[' ####','#    ','#    ','#    ',' ####'],O:[' ### ','#   #','#   #','#   #',' ### '],' ':['  ','  ','  ','  ','  ']};
+function flagGlyphs(txt){const rows=['','','','',''];[...txt].forEach((ch,i)=>{const g=FLAG_FONT[ch]||FLAG_FONT[' '];for(let r=0;r<5;r++)rows[r]+=(i?' ':'')+g[r];});return rows;}
+const FLAG_MIN_FS=7,FLAG_GAP=4,flagW=big=>big?20:14,flagNeed=big=>2+flagW(big)+FLAG_GAP+(big?flagGlyphs('DAILY RANKED RACE')[0].length:19)+1;
+let laneT=0,laneLast=0,laneHover=false,laneW=0,laneBig=false,laneFrameAt=0,laneKey='',laneSubAt=0;const laneReduced=matchMedia('(prefers-reduced-motion:reduce)');
+const flagText=()=>attempt?'DAILY DONE':'DAILY RANKED RACE';
+// Block letters when they fit at 7px or larger (shrinking the font as needed); otherwise plain letters at full size.
 function laneSize(){const el=$('mStartLane');if(!el)return;el.style.fontSize='';const charW=()=>{const pr=document.createElement('span');pr.textContent='0'.repeat(20);el.append(pr);const w=pr.getBoundingClientRect().width/20;pr.remove();return w||6.6;};
- const avail=el.clientWidth;let cw=charW();if(avail/cw<LANE_MIN_W){const fs=parseFloat(getComputedStyle(el).fontSize)||11;el.style.fontSize=Math.max(4.5,fs*avail/(cw*LANE_MIN_W)).toFixed(2)+'px';cw=charW();}
- laneW=Math.max(20,Math.floor(avail/cw));}
-function laneFlag(t,flutter){const cols=8,out=Array.from({length:LANE_H},()=>Array(cols+1).fill(null));out[0][0]=['o','i'];for(let r=1;r<LANE_H;r++)out[r][0]=['|','i'];
- const spd=flutter?7:3.2;for(let c=1;c<=cols;c++){const amp=Math.min(1,c/3),off=Math.round((Math.sin(c*.95-t*spd)+1)/2*amp);
-  for(let r=0;r<3;r++){const y=r+off;if(y<LANE_H-1)out[y][c]=(r+c)%2===0?['#','i']:[':','m'];}}return out;}
-function laneDraw(t){const el=$('mStartLane');if(!el)return;if(!laneW)laneSize();const W=laneW,H=LANE_H,g=Array.from({length:H},()=>Array(W).fill(null));
+ const avail=el.clientWidth;let cw=charW();const fs=parseFloat(getComputedStyle(el).fontSize)||11,need=flagNeed(true);
+ laneBig=avail/cw*fs/FLAG_MIN_FS>=need;if(laneBig&&avail/cw<need){el.style.fontSize=Math.max(FLAG_MIN_FS,fs*avail/(cw*need)).toFixed(2)+'px';cw=charW();}
+ laneW=Math.max(24,Math.floor(avail/cw));laneKey=flagText();}
+// A checkered flag waving on its pole, with the words held steady beside it so they stay readable.
+function laneDraw(t){const el=$('mStartLane');if(!el)return;if(!laneW||laneKey!==flagText())laneSize();const still=!!attempt||laneReduced.matches;
+ const big=laneBig,text=big?flagGlyphs(flagText()):[flagText()],FW=flagW(big),CH=big?5:4,WAVE=1,H=1+CH+WAVE,W=laneW,g=Array.from({length:H},()=>Array(W).fill(null));
  const put=(r,c,ch,cl)=>{if(c>=0&&c<W&&r>=0&&r<H)g[r][c]=[ch,cl];};
- const still=laneReduced.matches,loop=5,ph=still?.5:(t%loop)/loop,start=-LANE_CAR_W-8,stop=Math.max(2,W-LANE_CAR_W-12);
- let x=stop,vis=true;if(!still){if(ph<.78)x=start+(stop-start)*(ph/.78);else vis=ph<.94;}
- const road=still?0:Math.floor(t*7)%3;for(let c=0;c<W;c++)if((c+road)%3===0)put(H-1,c,'-','l');
- laneFlag(still?0:t,!still&&ph>=.7&&vis).forEach((row,r)=>row.forEach((v,c)=>{if(v)put(r,W-10+c,v[0],v[1]);}));
- if(vis){const X=Math.round(x),rows=laneCar(HUBS[still?0:Math.floor(t*16)%4]);rows.forEach((s,r)=>{for(let c=0;c<s.length;c++)if(s[c]!==' ')put(r,X+c,s[c],'');});
-  if(!still&&ph<.78){const tr=Math.floor(t*10)%2?'- = -':'= - =';for(let c=0;c<tr.length;c++)if(tr[c]!==' ')put(4,X-7+c,tr[c],'l');}}
- el.innerHTML=g.map(row=>row.map(v=>!v?' ':v[1]?`<span class="${v[1]}">${esc(v[0])}</span>`:esc(v[0])).join('')).join('\n');}
+ put(0,0,'o','i');for(let r=1;r<H;r++)put(r,0,'|','i');
+ // the ripple travels away from the pole, one checker square at a time; a done (or reduced-motion) flag hangs flat
+ const x0=2,off=c=>{if(still)return 0;const k=(c-x0)>>1;return k<1?0:Math.round((Math.sin(k*1.05-t*4.2)+1)/2*WAVE);};
+ for(let c=x0;c<x0+FW;c++){const o=off(c),shade=off(c+2)>o;if(c===x0)put(1+o,1,'-','i');
+  for(let r=0;r<CH;r++)if((((c-x0)>>1)+r)%2===0)put(1+o+r,c,shade?':':'#',shade?'m':'i');}
+ const tx=x0+FW+FLAG_GAP,ty=Math.round((H-text.length)/2);
+ text.forEach((row,r)=>{for(let c=0;c<row.length;c++)if(row[c]!==' ')put(ty+r,tx+c,row[c],'t');});
+ el.classList.toggle('big',big);el.innerHTML=g.map(row=>row.map(v=>!v?' ':v[1]?`<span class="${v[1]}">${esc(v[0])}</span>`:esc(v[0])).join('')).join('\n');}
+// The daily resets at 00:00 UTC.
+function untilNextDaily(){const n=new Date(),next=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1),m=Math.max(0,Math.ceil((next-n)/60000));return `${Math.floor(m/60)}H ${String(m%60).padStart(2,'0')}M`;}
+function dailyDoneSub(){const a=attempt,you=leaderboard?.you,res=a.status==='finished'?time(a.time):'DNF';
+ const place=a.status!=='finished'||!you?'':you.guest?(you.wouldBe?` · GUEST · WOULD BE P${you.wouldBe}`:' · GUEST'):you.rank?` · P${you.rank} OF ${leaderboard.total}`:'';
+ return `DONE · ${res}${place} · NEXT IN ${untilNextDaily()}`;}
+function drawDailyButton(){const b=$('mStart');if(!b)return;const done=!!attempt;b.classList.toggle('done',done);
+ b.setAttribute('aria-label',done?'Daily race done. View today\'s results':'Daily ranked race');
+ $('mStartSub').textContent=done?dailyDoneSub():`S${String(challenge.number).padStart(2,'0')} · ${challenge.name.toUpperCase()} · ${(challenge.length/1000).toFixed(2)} KM`;
+ $('mStartGo').innerHTML=done?'<b>RESULTS &gt;</b>':'<i>&gt;</i><i>&gt;</i><i>&gt;</i>';laneFrameAt=0;laneSubAt=performance.now();}
+// Today's run is used: show its results (this run's stats and replay only when the last run was the ranked one).
+function openDailyResults(){if(!attempt)return;const keepRun=lastRun,keepRes=latestResult;if(!lastRun?.ranked)lastRun=null;latestResult=attempt;try{showResults(true);}finally{lastRun=keepRun;latestResult=keepRes;}}
 function laneTick(now){requestAnimationFrame(laneTick);const btn=$('mStart');if(!btn||btn.hidden||active||document.hidden||!ready)return;
+ if(attempt){if(now-laneSubAt>15000){laneSubAt=now;$('mStartSub').textContent=dailyDoneSub();}if(!laneFrameAt){laneDraw(0);laneFrameAt=1;}return;}
  if(laneReduced.matches){if(!laneFrameAt){laneDraw(0);laneFrameAt=1;}return;}
- const dt=Math.min(.1,(now-(laneLast||now))/1000);laneLast=now;laneT+=dt*(laneHover?2.8:1);if(now-laneFrameAt<48)return;laneFrameAt=now;laneDraw(laneT);}
+ const dt=Math.min(.1,(now-(laneLast||now))/1000);laneLast=now;laneT+=dt*(laneHover?2.2:1);if(now-laneFrameAt<48)return;laneFrameAt=now;laneDraw(laneT);}
 {const b=$('mStart');if(b){b.addEventListener('mouseenter',()=>laneHover=true);b.addEventListener('mouseleave',()=>laneHover=false);b.addEventListener('focus',()=>laneHover=true);b.addEventListener('blur',()=>laneHover=false);}
  window.addEventListener('resize',()=>{laneW=0;laneFrameAt=0;});laneReduced.addEventListener?.('change',()=>{laneFrameAt=0;});requestAnimationFrame(laneTick);}
-// Sound: synthesised flat-six (firing frequency = rpm/60 x 3), wind, tyre scrub and kerb rumble.
-// Created on the first click (browsers only allow audio after a gesture). M mutes.
+// Sound: an engine built the way a real one makes its noise. Each cylinder's exhaust pulse (a sharp pressure spike
+// plus combustion noise, a little different every cylinder and every cycle) is rendered once into a looping buffer
+// at a reference rpm; playback speed follows the engine, so the firing rate tracks rpm exactly. The pulses then pass
+// through fixed exhaust resonances (pipe body, collector, tailpipe echo), which stay put as rpm changes, the way a
+// real exhaust does. Two loops (on load / on the overrun) crossfade with the throttle.
+// Formula '86: 1.5 l turbo V6, 3 firings per rev, slightly uneven (80-degree-style bank angle), the turbine damping
+// the exhaust's top end, turbine whistle and the period's wastegate chatter on lift. Kestrel RS: naturally aspirated
+// flat-six, even firing, brighter and more open. Created on the first click (browsers only allow audio after a
+// gesture). M mutes.
 let audio=null,soundOn=storage.get('redline-sound')!==false;
+const ENGINE_REF_RPM=6000,ENGINE_CYCLES=24;
+const ENGINE_VOICE={
+ f1:{cyl:6,offsets:[0,-5,3,-2,5,-4],cylAmp:[1,.9,1.08,.94,1.04,.88],tau:.0011,noise:.55,hp:90,
+  body:[[210,1.1,7],[620,1.6,6],[1650,2.2,4]],lp:[2600,5200],echo:.0042,echoFb:-.38,drive:2.4,level:.9,turbo:true},
+ kestrel:{cyl:6,offsets:[0,0,0,0,0,0],cylAmp:[1,.96,1.03,.98,1.02,.95],tau:.0014,noise:.35,hp:70,
+  body:[[180,1,6],[480,1.4,5],[2400,2,5]],lp:[3800,7500],echo:.0036,echoFb:-.3,drive:1.8,level:.8,turbo:false}};
+// One loop of firing pulses. Pressure spike = difference of exponentials (fast rise, ~1 ms decay) plus a burst of
+// combustion noise; per-cylinder strength, per-event jitter, and on the overrun weak, ragged pulses with the odd pop.
+function engineLoop(A,V,load){const sr=A.sampleRate,cycle=120/ENGINE_REF_RPM,len=Math.round(cycle*ENGINE_CYCLES*sr),buf=A.createBuffer(1,len,sr),d=buf.getChannelData(0);
+ let seed=V.cyl*7919+(load>.5?1:2);const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const t0=.00018,t1=V.tau*(load>.5?1:.7),pulseLen=Math.round(t1*8*sr);
+ for(let k=0;k<ENGINE_CYCLES;k++)for(let c=0;c<V.cyl;c++){
+  const deg=c*720/V.cyl+V.offsets[c]+(rnd()-.5)*1.5,start=Math.round((k+deg/720)*cycle*sr);
+  let a=V.cylAmp[c]*(1+(rnd()-.5)*.18);if(load<=.5){a*=.22+rnd()*.25;if(rnd()<.035)a*=4.5;} // overrun: weak, uneven, occasional pop
+  const nz=V.noise*(load>.5?1:1.6);
+  for(let i=0;i<pulseLen;i++){const t=i/sr,env=Math.exp(-t/t1),j=(start+i)%len;d[j]+=a*((env-Math.exp(-t/t0))+nz*(rnd()*2-1)*Math.exp(-t/(t1*.6)));}}
+ let m=0;for(let i=0;i<len;i++)m+=d[i];m/=len;let pk=0;for(let i=0;i<len;i++){d[i]-=m;pk=Math.max(pk,Math.abs(d[i]));}for(let i=0;i<len;i++)d[i]/=pk||1;
+ return buf;}
 function initAudio(){if(audio||!soundOn)return;try{const A=new (window.AudioContext||window.webkitAudioContext)(),master=A.createGain();master.gain.value=.55;master.connect(A.destination);
  const noiseBuf=A.createBuffer(1,A.sampleRate*2,A.sampleRate),nd=noiseBuf.getChannelData(0);let seed=1;for(let i=0;i<nd.length;i++){seed=(seed*16807)%2147483647;nd[i]=seed/1073741823.5-1;}
  const noise=()=>{const n=A.createBufferSource();n.buffer=noiseBuf;n.loop=true;n.start();return n;};
- const eng=A.createGain();eng.gain.value=0;const lp=A.createBiquadFilter();lp.type='lowpass';lp.Q.value=4;const shaper=A.createWaveShaper(),curve=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;curve[i]=Math.tanh(2.6*x);}shaper.curve=curve;
- // Engine voice: six-cylinder four-stroke fires 3 times per revolution. A periodic wave carries the firing order
- // and its harmonics plus half-orders (cylinder-to-cylinder variation), which gives the rasp of a racing six.
- const wave=(amps)=>{const re=new Float32Array(amps.length+1),im=new Float32Array(amps.length+1);amps.forEach((a,i)=>im[i+1]=a);return A.createPeriodicWave(re,im);};
- const o1=A.createOscillator(),o2=A.createOscillator(),o3=A.createOscillator(),g1=A.createGain(),g2=A.createGain(),g3=A.createGain();
- o1.setPeriodicWave(wave([1,.62,.45,.38,.22,.18,.12,.09,.06,.05,.04,.03]));o2.setPeriodicWave(wave([1,.35,.15,.08]));o3.setPeriodicWave(wave([1,.5,.33,.25,.2]));
- g1.gain.value=.55;g2.gain.value=.30;g3.gain.value=.16;
- o1.connect(g1);o2.connect(g2);o3.connect(g3);for(const g of [g1,g2,g3])g.connect(shaper);shaper.connect(lp);lp.connect(eng);eng.connect(master);o1.start();o2.start();o3.start();
+ // engine chain: [load loop, overrun loop] -> high-pass -> exhaust resonances -> damping low-pass -> tailpipe echo -> soft clip
+ const eng=A.createGain();eng.gain.value=0;const sum=A.createGain(),hp=A.createBiquadFilter();hp.type='highpass';hp.Q.value=.7;
+ const body=[0,1,2].map(()=>{const f=A.createBiquadFilter();f.type='peaking';return f;}),lp=A.createBiquadFilter();lp.type='lowpass';lp.Q.value=.9;
+ const echo=A.createDelay(.05),echoFb=A.createGain(),dry=A.createGain(),wet=A.createGain(),mix=A.createGain();dry.gain.value=1;wet.gain.value=.55;
+ const shaper=A.createWaveShaper(),curve=new Float32Array(1024),out=A.createGain();shaper.oversample='2x';
+ sum.connect(hp);hp.connect(body[0]);body[0].connect(body[1]);body[1].connect(body[2]);body[2].connect(lp);
+ lp.connect(dry);lp.connect(echo);echo.connect(echoFb);echoFb.connect(echo);echo.connect(wet);dry.connect(mix);wet.connect(mix);mix.connect(shaper);shaper.connect(out);out.connect(eng);eng.connect(master);
  const wind=A.createGain(),wbp=A.createBiquadFilter();wbp.type='bandpass';wbp.Q.value=.6;wind.gain.value=0;noise().connect(wbp);wbp.connect(wind);wind.connect(master);
  const tyre=A.createGain(),tbp=A.createBiquadFilter();tbp.type='bandpass';tbp.frequency.value=1150;tbp.Q.value=9;tyre.gain.value=0;noise().connect(tbp);tbp.connect(tyre);tyre.connect(master);
  const rum=A.createGain(),ro=A.createOscillator();ro.type='square';ro.frequency.value=38;rum.gain.value=0;ro.connect(rum);rum.connect(master);ro.start();
+ // turbo: turbine whistle, intake air rush, and wastegate chatter (bursts of air at ~20 Hz) when the throttle snaps shut on boost
  const turbo=A.createGain(),to=A.createOscillator();to.type='sine';turbo.gain.value=0;to.connect(turbo);turbo.connect(master);to.start();
- audio={A,master,eng,lp,o1,o2,o3,wind,wbp,tyre,rum,ro,turbo,to};}catch(e){audio=null;}}
-function updateAudio(){if(!audio)return;const {A}=audio,t=A.currentTime,on=active&&!paused&&soundOn&&!(replaying&&replayPaused),tc=.04;
- if(!on){for(const g of [audio.eng,audio.wind,audio.tyre,audio.rum])g.gain.setTargetAtTime(0,t,.08);return;}
- const rpm=carState.rpm||1000,f=rpm/60*3,thr=carState.gas;audio.o1.frequency.setTargetAtTime(f,t,tc);audio.o2.frequency.setTargetAtTime(f/6,t,tc);audio.o3.frequency.setTargetAtTime(f*.5*1.004,t,tc); // firing order, crank order, half order
- const red=Race.spec(raceConfig.car).redline;audio.lp.frequency.setTargetAtTime(380+rpm/red*2400+thr*2400,t,tc);audio.eng.gain.setTargetAtTime(.035+.11*thr+.05*rpm/red,t,tc);
+ const air=A.createGain(),abp=A.createBiquadFilter();abp.type='bandpass';abp.frequency.value=2600;abp.Q.value=1.2;air.gain.value=0;noise().connect(abp);abp.connect(air);air.connect(master);
+ const gate=A.createGain(),gbp=A.createBiquadFilter();gbp.type='bandpass';gbp.frequency.value=1700;gbp.Q.value=.9;gate.gain.value=0;noise().connect(gbp);gbp.connect(gate);gate.connect(master);
+ audio={A,master,eng,sum,hp,body,lp,echo,echoFb,shaper,curve,out,wind,wbp,tyre,rum,ro,turbo,to,air,gate,car:null,on:null,off:null,gOn:null,gOff:null,loops:{},lastGas:0,gateUntil:0,idleSince:0};}catch(e){audio=null;}}
+// Point the engine chain at a car: its two loops and its exhaust.
+function engineVoice(id){const a=audio,V=ENGINE_VOICE[id]||ENGINE_VOICE.f1;if(a.car===id)return V;const {A}=a;
+ for(const s of [a.on,a.off])if(s){try{s.stop();}catch{}s.disconnect();}for(const g of [a.gOn,a.gOff])g&&g.disconnect();
+ const L=a.loops[id]||(a.loops[id]={on:engineLoop(A,V,1),off:engineLoop(A,V,0)}),mk=b=>{const s=A.createBufferSource(),g=A.createGain();s.buffer=b;s.loop=true;s.connect(g);g.connect(a.sum);g.gain.value=0;s.start();return [s,g];};
+ [a.on,a.gOn]=mk(L.on);[a.off,a.gOff]=mk(L.off);a.hp.frequency.value=V.hp;V.body.forEach(([f,q,db],i)=>{a.body[i].frequency.value=f;a.body[i].Q.value=q;a.body[i].gain.value=db;});
+ a.echo.delayTime.value=V.echo;a.echoFb.gain.value=V.echoFb;for(let i=0;i<a.curve.length;i++){const x=i/(a.curve.length/2)-1;a.curve[i]=Math.tanh(V.drive*x)/Math.tanh(V.drive);}a.shaper.curve=a.curve;a.out.gain.value=V.level*.35;
+ a.car=id;return V;}
+function updateAudio(){if(!audio)return;const {A}=audio,t=A.currentTime,on=active&&!paused&&soundOn&&!(replaying&&replayPaused),tc=.04,now=performance.now();
+ // Silence everything when no run is playing, then suspend the audio context so nothing can keep sounding.
+ if(!on){for(const g of [audio.eng,audio.wind,audio.tyre,audio.rum,audio.turbo,audio.air,audio.gate])g.gain.setTargetAtTime(0,t,.06);
+  if(!audio.idleSince)audio.idleSince=now;else if(now-audio.idleSince>600&&A.state==='running')A.suspend().catch(()=>{});return;}
+ audio.idleSince=0;if(A.state==='suspended')A.resume().catch(()=>{});
+ const V=engineVoice(raceConfig.car),K=Race.spec(raceConfig.car),red=K.redline,rpm=Math.max(K.idle*.8,carState.rpm||K.idle),thr=clamp(carState.gas||0,0,1);
+ const rate=rpm/ENGINE_REF_RPM;audio.on.playbackRate.setTargetAtTime(rate,t,tc);audio.off.playbackRate.setTargetAtTime(rate,t,tc);
+ const load=Math.min(1,thr*1.4);audio.gOn.gain.setTargetAtTime(.25+.75*load,t,.03);audio.gOff.gain.setTargetAtTime((1-load)*.8,t,.05);
+ audio.lp.frequency.setTargetAtTime(V.lp[0]+(V.lp[1]-V.lp[0])*(.35*rpm/red+.65*thr),t,tc);audio.eng.gain.setTargetAtTime(.35+.45*thr+.2*rpm/red,t,tc);
  audio.wbp.frequency.setTargetAtTime(400+v*14,t,.1);audio.wind.gain.setTargetAtTime(Math.min(.35,v*v/9000),t,.1);
  const slip=Math.max(...(carState.slip||[0]));audio.tyre.gain.setTargetAtTime(v>4?clamp((slip-.95)*.25,0,.16):0,t,.05);
- const K=Race.spec(raceConfig.car);if(K.boostShare){const b=carState.boost||0;audio.to.frequency.setTargetAtTime(1800+b*2600+rpm*.12,t,.08);audio.turbo.gain.setTargetAtTime(.018*b*thr,t,.08);}else audio.turbo.gain.setTargetAtTime(0,t,.05);
+ if(V.turbo&&K.boostShare){const b=clamp(carState.boost||0,0,1);audio.to.frequency.setTargetAtTime(2200+b*3800+rpm*.15,t,.08);audio.turbo.gain.setTargetAtTime(.012*b*(.3+.7*thr),t,.08);audio.air.gain.setTargetAtTime(.03*b*thr,t,.1);
+  if(audio.lastGas>.6&&thr<.2&&b>.35&&now>audio.gateUntil){const dur=.45,n=Math.round(dur*120),c=new Float32Array(n);for(let i=0;i<n;i++){const s=i/120,ph=(s*21)%1;c[i]=(ph<.45?1:.05)*Math.exp(-s*5)*.11*b;}
+   audio.gate.gain.cancelScheduledValues(t);audio.gate.gain.setValueCurveAtTime(c,t,dur);audio.gateUntil=now+dur*1000+150;}}
+ else{audio.turbo.gain.setTargetAtTime(0,t,.05);audio.air.gain.setTargetAtTime(0,t,.05);}
+ audio.lastGas=thr;
  const kerb=(carState.surface||[]).some(x=>x===1)&&v>5;audio.ro.frequency.setTargetAtTime(20+v*.9,t,.05);audio.rum.gain.setTargetAtTime(kerb?.05:0,t,.03);}
 function setSound(on){soundOn=on;storage.set('redline-sound',on);$('soundBtn').querySelector('b').textContent=on?'ON':'OFF';if(on)initAudio();if(audio)audio.A[on?'resume':'suspend']().catch(()=>{});}
 function launch(config,isRanked){if(!isRanked)sendEvent('practice_start',{car:config.car,mode:config.practiceOnly?'lap':'sector'});initAudio();if(audio)audio.A.resume().catch(()=>{});$('stageMode').textContent=isRanked?'RANKED RUN':config.practiceOnly?'PRACTICE / FULL LAP':'PRACTICE';$('sectorTitle').textContent=sectorName(config);$('sectorLabel').textContent=config.practiceOnly?`Full Nordschleife lap · ${(config.length/1000).toFixed(3)} km · rolling start ${Math.round(config.rolling*3.6)} km/h · practice only`:`Sector ${String(config.number).padStart(2,'0')} · ${config.name} · ${(config.length/1000).toFixed(2)} km · ${isRanked?'daily':'practice'}`;raceConfig=config;carState=Race.initial(config);runs=[];runTrace=[];{const useRemote=!isRanked&&ghostPick!=='best'&&remoteGhost&&config.car===Race.MAIN_CAR,src=useRemote?remoteGhost:loadBest(config);ghost=src?buildGhost(config,src):null;ghostInputs=src?src.inputs:null;ghostAssists=src?src.assists:null;ghostLabel=useRemote?remoteGhost.label:'your best';}syncState();ranked=isRanked;active=true;paused=false;keys={};accumulator=0;goAt=performance.now()+3000;measureAt=goAt;frameCount=0;slowWindows=0;fastWindows=0;cachedK=-1;
@@ -1192,7 +1252,7 @@ function inputCode(){const pads=navigator.getGamepads?[...navigator.getGamepads(
 function takeShift(code){const d=raceConfig.assists&&raceConfig.assists.auto===false?pendingShift:0;pendingShift=0;if(d)return Race.withShift(code,d);return handHeld()?Race.withHandbrake(code):code;}
 function handHeld(){if(keys.hb)return true;const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];return pads.some(p=>p.connected&&p.buttons[1]?.pressed);}
 async function finish(abandon=false){if(replaying){exitReplay();return;}if(!active||finishBusy)return;active=false;keys={};banner('');finishBusy=true;$('reset').disabled=true;const valid=carState.done&&!carState.invalid&&!abandon&&carState.time!=null;
- let result={status:valid?'finished':'dnf',time:valid?carState.time:null,reason:valid?'':carState.reason||'Abandoned'};const ghostTrace=ghost&&ghost.id===raceConfig.id?ghost.trace:null,prevBest=ghost&&ghost.id===raceConfig.id?ghost.time:null;let newBest=false;if(valid)newBest=saveBest(raceConfig,carState.time,runs.map(x=>[...x]));lastRun={inputs:runs.map(x=>[...x]),ghostRef:ghost&&ghost.id===raceConfig.id?{inputs:ghostInputs,assists:ghostAssists,label:ghostLabel}:null,state:{...carState,time:valid?carState.time:null,driftBest:Math.max(carState.driftBest||0,carState.drift||0)},config:raceConfig,trace:runTrace.slice(),ghostTrace,prevBest,newBest};
+ let result={status:valid?'finished':'dnf',time:valid?carState.time:null,reason:valid?'':carState.reason||'Abandoned'};const ghostTrace=ghost&&ghost.id===raceConfig.id?ghost.trace:null,prevBest=ghost&&ghost.id===raceConfig.id?ghost.time:null;let newBest=false;if(valid)newBest=saveBest(raceConfig,carState.time,runs.map(x=>[...x]));lastRun={ranked,inputs:runs.map(x=>[...x]),ghostRef:ghost&&ghost.id===raceConfig.id?{inputs:ghostInputs,assists:ghostAssists,label:ghostLabel}:null,state:{...carState,time:valid?carState.time:null,driftBest:Math.max(carState.driftBest||0,carState.drift||0)},config:raceConfig,trace:runTrace.slice(),ghostTrace,prevBest,newBest};
  if(ranked){if(online){try{let data=await api('finish',{token:runningToken,inputs:runs,abandon});attempt=data.attempt;leaderboard=data.leaderboard;}catch(e){attempt={status:'dnf',reason:'Submission failed: '+e.message};}}else{attempt=result;storage.set(challenge.id,attempt);}latestResult=attempt;}
  else{latestResult=result;const key=raceConfig.practiceOnly?Race.VERSION+'-lap':Race.VERSION+'-'+raceConfig.number;if(valid){practiceBest[key]=Math.min(practiceBest[key]??Infinity,result.time);storage.set('redline-practice-'+Race.VERSION,practiceBest);}}
  finishBusy=false;updateLobby();sendEvent('run_end',{mode:ranked?'ranked':raceConfig.practiceOnly?'lap':'practice',car:raceConfig.car,finished:latestResult?.status==='finished',time:latestResult?.status==='finished'?latestResult.time:0,secs:Math.round((carState.ticks||0)/Race.HZ)});{const wasRanked=ranked;setTimeout(()=>showResults(wasRanked),400);}$('overlayTag').textContent=ranked?'Ranked result':raceConfig.practiceOnly?'Full lap result':'Practice result';$('overlayTitle').textContent=latestResult.status==='finished'?time(latestResult.time):'Run ended';
@@ -1209,12 +1269,12 @@ assistPrefs=storage.get('redline-assists-'+Race.VERSION)||{};
 function drawAssists(){const as=getAssists(carBody),box=$('mAssists');box.replaceChildren();for(const k of Race.ASSIST_KEYS){const b=document.createElement('button');b.className='tog'+(as[k]?' on':'');b.textContent=Race.ASSIST_NAMES[k]+(as[k]?' ON':' OFF');b.title={abs:'Anti-lock brakes',tc:'Traction control',stab:'Stability control',counter:'Countersteer aid',steer:'Keyboard steering aid',auto:'Automatic gears (off: E/Q or pad bumpers to shift)'}[k];
  b.onclick=()=>{const cur=getAssists(carBody);assistPrefs[carBody]={...cur,[k]:!cur[k]};storage.set('redline-assists-'+Race.VERSION,assistPrefs);drawAssists();};box.append(b);}
  const def=Race.assistsFor(carBody,{}),isDefault=Race.ASSIST_KEYS.every(k=>!!as[k]===!!def[k]),isDrift=!as.tc&&!as.stab;
- $('mDrift').className='tog'+(isDrift?' on':'');$('mDrift').textContent=isDrift?'DRIFT SETUP ON':'DRIFT SETUP';$('mDefault').className='tog'+(isDefault?' on':'');}
+ $('mDrift').className='tog'+(isDrift?' on':'');$('mDrift').textContent=isDrift?'DRIFT SETUP ON':'DRIFT SETUP';$('mDefault').className='tog';$('mDefault').hidden=isDefault;}
 drawAssists();
 $('mDrift').onclick=()=>{const cur=getAssists(carBody),def=Race.assistsFor(carBody,{}),on=!cur.tc&&!cur.stab;assistPrefs[carBody]=on?{...cur,tc:def.tc,stab:def.stab}:{...cur,tc:false,stab:false};storage.set('redline-assists-'+Race.VERSION,assistPrefs);drawAssists();};$('mDefault').onclick=()=>{delete assistPrefs[carBody];storage.set('redline-assists-'+Race.VERSION,assistPrefs);drawAssists();};
 const stepPaint=d=>{paintIndex=(paintIndex+d+PAINTS.length)%PAINTS.length;storage.set('redline-paint',paintIndex);showPaint();lastState='';};
 $('mCarPrev').onclick=$('mCarNext').onclick=()=>$('bodyBtn').click();$('mPaintPrev').onclick=()=>stepPaint(-1);$('mPaintNext').onclick=()=>stepPaint(1);
-$('mPractice').onclick=()=>$('practice').click();$('mLap').onclick=()=>$('lap').click();$('mStart').onclick=()=>$('start').click();
+$('mPractice').onclick=()=>$('practice').click();$('mLap').onclick=()=>$('lap').click();$('mStart').onclick=()=>attempt?openDailyResults():$('start').click();
 specSheet();cycle('cameraBtn','camera');cycle('qualityBtn','quality');cycle('modeBtn','mode');cycle('lineBtn','lineSel');cycle('ghostBtn','ghostSel');
 $('lineSel').onchange=()=>{lineOn=$('lineSel').value==='1';cachedK=-1;lastState='';storage.set('redline-line',lineOn);};$('ghostSel').onchange=()=>{ghostOn=$('ghostSel').value==='1';storage.set('redline-ghost',ghostOn);if(typeof drawGhostPick==='function')drawGhostPick();};
 if(storage.get('redline-line')===false){$('lineSel').value='0';$('lineSel').onchange();$('lineBtn').querySelector('b').textContent='OFF';}
@@ -1246,6 +1306,9 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.max(0,(now-prev)/1000
    if(slowWindows>=2&&autoLevel>(fps<30?0:1)){autoLevel--;slowWindows=0;fastWindows=0;}else if(fastWindows>=4&&autoLevel<4){autoLevel++;fastWindows=0;slowWindows=0;}}windowHitch=false;}
 }catch(e){console.error('Race frame error',e);if(active){if(!ranked)setPause(true);$('status')&&($('status').textContent='Graphics error - lower detail');}else $('perf').textContent='Graphics error';}}
 init();
+// Click feedback: flash the pressed button in the theme colour (CSS :active alone is too brief to see on touch screens).
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('button');if(!b||b.disabled)return;clearTimeout(b._pt);b.classList.add('pressed');const up=()=>{b._pt=setTimeout(()=>b.classList.remove('pressed'),250);};addEventListener('pointerup',up,{once:true});addEventListener('pointercancel',up,{once:true});},true);
+document.addEventListener('keydown',e=>{const b=document.activeElement;if((e.key==='Enter'||e.key===' ')&&b?.tagName==='BUTTON'&&!b.disabled){clearTimeout(b._pt);b.classList.add('pressed');b._pt=setTimeout(()=>b.classList.remove('pressed'),250);}},true);
 setInterval(async()=>{if(active||finishBusy||startPending||!ready)return;if(online){try{let a=await api('daily');if(active||startPending||finishBusy)return;if(a.challenge.id!==challenge.id){challenge=a.challenge;raceConfig=challenge;carState=Race.initial(challenge);syncState();cachedK=-1;attempt=a.attempt;leaderboard=a.leaderboard;updateLobby();}else{attempt=a.attempt;leaderboard=a.leaderboard;drawBoard();}}catch{}}
  else{let c=Race.challenge();if(c.id!==challenge.id){challenge=c;attempt=storage.get(c.id);raceConfig=c;carState=Race.initial(c);syncState();cachedK=-1;updateLobby();}}},20000);
 requestAnimationFrame(loop);
