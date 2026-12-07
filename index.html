@@ -549,7 +549,7 @@ function rng(seed){let t=Math.sin(seed*127.1+311.7)*43758.5453;return t-Math.flo
 let challenge=Race.challenge(),carState=Race.initial(challenge),s=carState.s,d=0,v=carState.v,heading=0,steer=0,elapsed=0,active=false,paused=false,hit=0,keys={};
 // Depth-buffered 3D mesh renderer. The final framebuffer is sampled into ASCII.
 const raster=document.createElement('canvas');raster.width=1920;raster.height=1080;let gl=null;try{if(!new URLSearchParams(location.search).has('cpu'))gl=raster.getContext('webgl',{antialias:false,preserveDrawingBuffer:false,alpha:false,powerPreference:'high-performance'});}catch(e){console.warn('GPU unavailable',e);}function useCPU(error){if(error)console.warn('Switching to CPU renderer',error);gl=null;raster.remove();view.style.display='block';}if(gl){raster.id='gpuview';raster.style.cssText='display:block;width:100%;height:auto;max-height:100vh;object-fit:contain';view.before(raster);view.style.display='none';}
-const vs=`attribute vec3 aPosition;attribute vec3 aColor;uniform vec3 uEye;uniform vec3 uRight;uniform vec3 uUp;uniform vec3 uForward;uniform vec2 uFocal;varying vec3 vColor;varying float vDepth;varying vec3 vWorld;void main(){vWorld=aPosition;vec3 d=aPosition-uEye;float z=dot(d,uForward);float x=dot(d,uRight);float y=dot(d,uUp);gl_Position=vec4(x*uFocal.x,y*uFocal.y+0.06*z,z*1.0004-0.50,z);vColor=aColor;vDepth=z;}`;
+const vs=`attribute vec3 aPosition;attribute vec3 aColor;uniform vec3 uEye;uniform vec3 uRight;uniform vec3 uUp;uniform vec3 uForward;uniform vec2 uFocal;varying vec3 vColor;varying float vDepth;varying vec3 vWorld;void main(){vWorld=aPosition;vec3 d=aPosition-uEye;float z=dot(d,uForward);float x=dot(d,uRight);float y=dot(d,uUp);gl_Position=vec4(x*uFocal.x,y*uFocal.y+0.06*z,z*1.00002-0.50,z);vColor=aColor;vDepth=z;}`;
 const fs=`precision highp float;varying vec3 vColor;varying float vDepth;varying vec3 vWorld;uniform vec3 uEye;uniform vec3 uNear;
 float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -568,10 +568,42 @@ function nearOtherRoad(x,z,idx,clear){const r=Math.ceil(clear/HASH),cx=Math.floo
 // How far terrain may extend sideways from each point before it would reach another stretch of road.
 const sideExtent=track.map((p,i)=>[-1,1].map(side=>{for(let x=8;x<=200;x+=4)if(nearOtherRoad(p.x+p.rx*side*x,p.z+p.rz*side*x,i,7.7))return x;return 200;}));
 const extentAt=(i,side)=>{const n=N,e=sideExtent[i%n][side>0?1:0],f=sideExtent[(i+1)%n][side>0?1:0],g=sideExtent[(i+n-1)%n][side>0?1:0];return Math.min(e,f,g);};
-// Gentle hills grow only well away from the road, and stay flat on a side where another stretch of road
-// lies within 200 m, so terrain never hides the road around a bend.
-function ground(p,d){let a=Math.max(0,Math.abs(d)-24),side=Math.sign(d),open=p.idx==null||a===0?1:clamp((extentAt(p.idx,side)-80)/120,0,1);
- return p.y+bank(p)*clamp(d,-8,8)+open*(Math.min(a*.25,14)*(.73*Math.sin(p.x*.003+p.z*.004+side*2)+.45*Math.sin(p.z*.012+side))+Math.min(a*.08,8));}
+// Continuous terrain. Height is a function of world position, so every strip, the far ribbon and the
+// landscape mesh agree where they meet. A coarse field holds each point's distance to the nearest road
+// and a smoothed road elevation; hills grow with that distance and ridges rise towards the horizon.
+const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const TG=32,TM=3400;let tbx0=Infinity,tbx1=-Infinity,tbz0=Infinity,tbz1=-Infinity;for(const p of track){tbx0=Math.min(tbx0,p.x);tbx1=Math.max(tbx1,p.x);tbz0=Math.min(tbz0,p.z);tbz1=Math.max(tbz1,p.z);}
+const fx0=tbx0-TM,fz0=tbz0-TM,fnx=Math.ceil((tbx1-tbx0+2*TM)/TG)+1,fnz=Math.ceil((tbz1-tbz0+2*TM)/TG)+1,fieldD=new Float32Array(fnx*fnz),fieldE=new Float32Array(fnx*fnz);
+(()=>{const near=new Int32Array(fnx*fnz).fill(-1),dist=(c,k)=>{const q=track[k],x=fx0+(c%fnx)*TG-q.x,z=fz0+Math.floor(c/fnx)*TG-q.z;return Math.hypot(x,z);};
+ track.forEach((p,k)=>{const c=Math.round((p.z-fz0)/TG)*fnx+Math.round((p.x-fx0)/TG);if(near[c]<0||dist(c,k)<dist(c,near[c]))near[c]=k;});
+ const relax=(c,n)=>{const k=near[n];if(k>=0&&(near[c]<0||dist(c,k)<dist(c,near[c])))near[c]=k;};
+ for(let pass=0;pass<2;pass++){for(let z=0;z<fnz;z++)for(let x=0;x<fnx;x++){const c=z*fnx+x;if(x>0)relax(c,c-1);if(z>0){relax(c,c-fnx);if(x>0)relax(c,c-fnx-1);if(x<fnx-1)relax(c,c-fnx+1);}}
+  for(let z=fnz-1;z>=0;z--)for(let x=fnx-1;x>=0;x--){const c=z*fnx+x;if(x<fnx-1)relax(c,c+1);if(z<fnz-1){relax(c,c+fnx);if(x<fnx-1)relax(c,c+fnx+1);if(x>0)relax(c,c+fnx-1);}}}
+ for(let c=0;c<fnx*fnz;c++){fieldD[c]=dist(c,near[c]);fieldE[c]=track[near[c]].y;}
+ const tmp=new Float32Array(fnx*fnz),R=5; // three box blurs ≈ a gaussian: no steps where two stretches of road meet
+ for(let it=0;it<3;it++){for(let z=0;z<fnz;z++){let acc=0,n=0;for(let x=-R;x<fnx+R;x++){if(x+R<fnx){acc+=fieldE[z*fnx+x+R];n++;}if(x-R-1>=0){acc-=fieldE[z*fnx+x-R-1];n--;}if(x>=0&&x<fnx)tmp[z*fnx+x]=acc/n;}}
+  for(let x=0;x<fnx;x++){let acc=0,n=0;for(let z=-R;z<fnz+R;z++){if(z+R<fnz){acc+=tmp[(z+R)*fnx+x];n++;}if(z-R-1>=0){acc-=tmp[(z-R-1)*fnx+x];n--;}if(z>=0&&z<fnz)fieldE[z*fnx+x]=acc/n;}}}})();
+function sampleField(f,x,z){const u=clamp((x-fx0)/TG,0,fnx-1.001),v=clamp((z-fz0)/TG,0,fnz-1.001),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,c=j*fnx+i;
+ return (f[c]*(1-a)+f[c+1]*a)*(1-b)+(f[c+fnx]*(1-a)+f[c+fnx+1]*a)*b;}
+function terrainH(x,z,D){const amp=sstep(30,240,D),ox=Math.max(0,tbx0-x,x-tbx1),oz=Math.max(0,tbz0-z,z-tbz1),out=Math.hypot(ox,oz);
+ let h=sampleField(fieldE,x,z);
+ if(amp>0)h+=amp*(72*(noise2(x/680+11,z/680+3)-.34)+24*(noise2(x/250+5,z/250+17)-.45)+6*(noise2(x/95,z/95)-.5));
+ if(out>700)h+=sstep(700,2800,out)*(170+210*noise2(x/1100+31,z/1100+7)); // distant Eifel ridges close the horizon
+ return h;}
+const roadDist=(x,z,d)=>Math.min(Math.abs(d),sampleField(fieldD,x,z));
+// Near the road the ground is the road's own level (with its banking); further out it blends into the landscape.
+function ground(p,d){const near=p.y+bank(p)*clamp(d,-8,8),a=Math.abs(d);if(a<=24)return near;
+ const x=p.x+p.rx*d,z=p.z+p.rz*d,D=roadDist(x,z,d),t=sstep(24,85,D);return t>0?near+(terrainH(x,z,D)-near)*t:near;}
+// Smooth (per-vertex) lighting for terrain, so hills read as continuous slopes rather than facets.
+const litRGB=(c,n)=>{const l=.48+.68*Math.abs(dot(n,sun));return c.map((x,i)=>clamp(x*l+(i===2?.023:.008),0,1));};
+function grassAt(x,z,far=0){const v=.86+.22*noise2(x/41,z/41)+.08*noise2(x/9,z/9),f=sstep(.56,.68,noise2(x/430+3,z/430+9))*sstep(60,180,far);
+ return [(.27-.15*f)*v,(.74-.40*f)*v,(.11-.04*f)*v];}
+function groundNormal(p,d){const s0=(p.idx??0)*step,A=wp(p,d-2),B=wp(p,d+2),C=wp(at(wrap(s0-3,L)),d),E=wp(at(wrap(s0+3,L)),d);return norm(cross(sub(B,A),sub(E,C)));}
+function triV(a,b,c,ca,cb,cc){verts.push(...a,...ca,...b,...cb,...c,...cc);}
+// Grass strip with per-vertex shade and colour; a skirt on an open outer edge hides any seam with the landscape below.
+function grassStrip(a,b,x1,x2,h,skirt){const P=[[a,x1],[b,x1],[b,x2],[a,x2]].map(([p,x])=>{const w=wp(p,x,h),D=roadDist(w[0],w[2],x);return [w,litRGB(grassAt(w[0],w[2],D),groundNormal(p,x))];});
+ triV(P[0][0],P[1][0],P[2][0],P[0][1],P[1][1],P[2][1]);triV(P[0][0],P[2][0],P[3][0],P[0][1],P[2][1],P[3][1]);
+ if(skirt){const lo=q=>[q[0],q[1]-40,q[2]];triV(P[3][0],P[2][0],lo(P[2][0]),P[3][1],P[2][1],P[2][1]);triV(P[3][0],lo(P[2][0]),lo(P[3][0]),P[3][1],P[2][1],P[3][1]);}}
 function wp(p,d,h=0){return [p.x+p.rx*d,ground(p,d)+h,p.z+p.rz*d]}
 function roadstrip(a,b,x1,x2,c,h=0){quad(wp(a,x1,h),wp(b,x1,h),wp(b,x2,h),wp(a,x2,h),c);}
 function cylinder(base,r1,r2,h,c,sides=7,phase=0){let top=[base[0],base[1]+h,base[2]];for(let k=0;k<sides;k++){let a=phase+k*TAU/sides,b=phase+(k+1)*TAU/sides;let p=[base[0]+r1*Math.cos(a),base[1],base[2]+r1*Math.sin(a)],q=[base[0]+r1*Math.cos(b),base[1],base[2]+r1*Math.sin(b)],u=[top[0]+r2*Math.cos(a),top[1],top[2]+r2*Math.sin(a)],w=[top[0]+r2*Math.cos(b),top[1],top[2]+r2*Math.sin(b)];quad(p,u,w,q,c);if(r2>0)tri(top,w,u,c);}}
@@ -731,13 +763,32 @@ function buildFar(){const save=verts,S=Math.ceil(N/FAR_STEP);verts=[];farSeg=[];
  for(let g=0;g<S;g++){farSeg.push(verts.length/6);const i=g*FAR_STEP,a=track[i%N],b=track[(i+FAR_STEP)%N],gr=.94+rng(i*37)*.13,grass=[.27*gr,.74*gr,.11*gr];
   roadstrip(a,b,-half,half,paint.road,.04);
   for(const side of [-1,1]){roadstrip(a,b,side*(half-.45),side*(half-.12),paint.white,.06);roadstrip(a,b,side*half,side*(half+.9),[.78,.70,.42],.0);
-   const bounds=[half+.9,13,40,90,190],ext=extentAt(i,side);for(let q=0;q<bounds.length-1;q++)if(bounds[q]<ext)roadstrip(a,b,side*bounds[q],side*Math.min(bounds[q+1],ext),grass.map(x=>x*(.92+q*.03+rng(i+q*7)*.08)),-.03);}}
+   const bounds=[half+.9,13,40,70,110],ext=extentAt(i,side);for(let q=0;q<bounds.length-1;q++)if(bounds[q]<ext){const x2=Math.min(bounds[q+1],ext);grassStrip(a,b,side*bounds[q],side*x2,-.03,x2===110);}}}
  farSeg.push(verts.length/6);farData=new Float32Array(verts);verts=[];farTreeSeg=[];
  for(let g=0;g<S;g++){farTreeSeg.push(verts.length/6);const i=g*FAR_STEP;if(g%2)continue;const a=track[i%N];
   for(const side of [-1,1]){const seed=i*13+side*7;if(rng(seed)<.18)continue;const dist=side*(66+rng(seed+1)*70),h=13+rng(seed+2)*12,base=wp(a,dist),t=.8+rng(seed+3)*.35;if(Math.abs(dist)>extentAt(i,side)-h*.3-2||nearOtherRoad(base[0],base[2],i,9+h*.3))continue;
    cylinder(base,h*.30,0,h,[.10*t,.36*t,.07*t],5,rng(seed)*3);}}
  farTreeSeg.push(verts.length/6);farTreeData=new Float32Array(verts);verts=save;
  if(gl){farBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,farBuf);gl.bufferData(gl.ARRAY_BUFFER,farData,gl.STATIC_DRAW);farTreeBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,farTreeBuf);gl.bufferData(gl.ARRAY_BUFFER,farTreeData,gl.STATIC_DRAW);}}
+// Landscape to the horizon: a smooth-shaded height mesh under and beyond the roadside strips (sunk well below
+// them near any road, so it never shows through), with forest stands on the far hills. Built once, in chunks.
+const LAND_CELL=60,LAND_CHUNK=10;let landData=null,landSeg=[],landBuf=null,landTreeData=null,landTreeBuf=null;
+function buildLand(){const save=verts;verts=[];landSeg=[];const M=3300,x0=tbx0-M,z0=tbz0-M,nx=Math.ceil((tbx1-tbx0+2*M)/LAND_CELL),nz=Math.ceil((tbz1-tbz0+2*M)/LAND_CELL);
+ const V=new Array((nx+1)*(nz+1));
+ const hAt=(x,z)=>{const D=sampleField(fieldD,x,z);return terrainH(x,z,D);};
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+i*LAND_CELL,z=z0+j*LAND_CELL,D=sampleField(fieldD,x,z),h=terrainH(x,z,D)-38*(1-sstep(70,108,D)),e=8;
+  const n=norm([hAt(x-e,z)-hAt(x+e,z),2*e,hAt(x,z-e)-hAt(x,z+e)]),out=Math.hypot(Math.max(0,tbx0-x,x-tbx1),Math.max(0,tbz0-z,z-tbz1)),c=grassAt(x,z,D),r=sstep(700,2400,out);
+  V[j*(nx+1)+i]=[[x,h,z],litRGB([c[0]*(1-.45*r),c[1]*(1-.40*r),c[2]*(1-.2*r)],n)];}
+ for(let cj=0;cj<nz;cj+=LAND_CHUNK)for(let ci=0;ci<nx;ci+=LAND_CHUNK){const start=verts.length/6;
+  for(let j=cj;j<Math.min(nz,cj+LAND_CHUNK);j++)for(let i=ci;i<Math.min(nx,ci+LAND_CHUNK);i++){const a=V[j*(nx+1)+i],b=V[j*(nx+1)+i+1],c=V[(j+1)*(nx+1)+i+1],d=V[(j+1)*(nx+1)+i];
+   triV(a[0],d[0],c[0],a[1],d[1],c[1]);triV(a[0],c[0],b[0],a[1],c[1],b[1]);}
+  landSeg.push({x:x0+(ci+LAND_CHUNK/2)*LAND_CELL,z:z0+(cj+LAND_CHUNK/2)*LAND_CELL,a:start,b:verts.length/6});}
+ landData=new Float32Array(verts);verts=[];
+ if(gl){const T=1600;for(let z=tbz0-T;z<tbz1+T;z+=46)for(let x=tbx0-T;x<tbx1+T;x+=46){const seed=Math.floor(x*.37)*7+Math.floor(z*.53)*13,px=x+(rng(seed)-.5)*30,pz=z+(rng(seed+1)-.5)*30,D=sampleField(fieldD,px,pz);
+   if(D<130||noise2(px/430+3,pz/430+9)<.6||rng(seed+2)<.45)continue;const h=14+rng(seed+3)*12,t=.75+rng(seed+4)*.4;cylinder([px,terrainH(px,pz,D)-1,pz],h*.30,0,h,[.08*t,.30*t,.06*t],5,rng(seed)*3);}
+  landTreeData=new Float32Array(verts);verts=[];
+  landBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,landBuf);gl.bufferData(gl.ARRAY_BUFFER,landData,gl.STATIC_DRAW);landTreeBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,landTreeBuf);gl.bufferData(gl.ARRAY_BUFFER,landTreeData,gl.STATIC_DRAW);}
+ verts=save;}
 // Vertex ranges of the far ribbon outside the near window [k-10, k+near).
 // Driving line (Gran Turismo style): apex-biased line coloured by what the car should be doing there:
 // teal = accelerate, amber = hold/lift near the corner speed, red = brake. Built once from a grip/power profile.
@@ -791,16 +842,16 @@ function render(){let p=at(s),yaw=p.yaw+heading,sy=Math.sin(yaw),cy=Math.cos(yaw
   else{ // TV: trackside cameras every 140 m, each just ahead of the car, alternating sides; zoom follows distance
    const st=Math.ceil((s+12)/140)*140,side=Math.floor(st/140)%2?1:-1;eye=wp(at(wrap(st,L)),side*(half+10),4.2);
    const dx=target[0]-eye[0],dy=target[1]-eye[1],dz=target[2]-eye[2],hz=Math.hypot(dx,dz);cameraYaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,hz);camFocal=clamp(hz/22,1,3.2);}}
- lobbyShift=!active&&!narrowMQ.matches?3.1:0;nearFade=active&&!(replaying&&(cameraMode==='tv'||cameraMode==='top'))&&cam.near?[cam.near[0],cam.near[1],cyy+2.2]:[0,0,0];let cs=Math.sin(cameraYaw),cc=Math.cos(cameraYaw);let right=[cc,0,-cs],forward=[cs*Math.cos(pitch),Math.sin(pitch),cc*Math.cos(pitch)],up=cross(forward,right);if(lobbyShift)eye=[eye[0]+right[0]*lobbyShift,eye[1],eye[2]+right[2]*lobbyShift];verts=[];if(!farData)buildFar();let k=Math.floor(s/step/8)*8;let rebuild=k!==cachedK;if(rebuild){
+ lobbyShift=!active&&!narrowMQ.matches?3.1:0;nearFade=active&&!(replaying&&(cameraMode==='tv'||cameraMode==='top'))&&cam.near?[cam.near[0],cam.near[1],cyy+2.2]:[0,0,0];let cs=Math.sin(cameraYaw),cc=Math.cos(cameraYaw);let right=[cc,0,-cs],forward=[cs*Math.cos(pitch),Math.sin(pitch),cc*Math.cos(pitch)],up=cross(forward,right);if(lobbyShift)eye=[eye[0]+right[0]*lobbyShift,eye[1],eye[2]+right[2]*lobbyShift];verts=[];if(!farData)buildFar();if(!landData)buildLand();let k=Math.floor(s/step/8)*8;let rebuild=k!==cachedK;if(rebuild){
 // Continuous road, sloped terrain strips, geometric roadside objects.
 for(let j=-10;j<(gl?NEAR_GPU:NEAR_CPU);j++){let i=wrap(k+j,N),a=track[i],b=track[(i+1)%N];let alt=i%2,gr=.94+rng(i*37)*.13,grass=[.27*gr,.74*gr,.11*gr];roadstrip(a,b,-half,half,[.31+(gr-1)*.10,.32+(gr-1)*.10,.355+(gr-1)*.10],.04);
 // Subtle wear bands, placed on the road geometry, not on the screen.
-for(let side of [-1,1])roadstrip(a,b,side*1.25,side*1.60,[.26+(gr-1)*.08,.27+(gr-1)*.08,.30+(gr-1)*.08],.046);for(let side of [-1,1]){let bounds=[half,half+.8,8,13,23,40,70,110],ext=extentAt(i,side);for(let q=0;q<bounds.length-1;q++)if(bounds[q]<ext)roadstrip(a,b,side*bounds[q],side*Math.min(bounds[q+1],ext),q===0?[.78,.70,.42]:grass.map((x,k)=>x*(.95+rng(i*2+q)*.09)),-.025);roadstrip(a,b,side*(half-.20),side*(half-.35),paint.white,.065);if(road.curb(i*step,side))roadstrip(a,b,side*(half+.05),side*(half+1.10),alt?paint.red:paint.white,.09);else roadstrip(a,b,side*(half+.05),side*(half+.22),[.80,.79,.74],.07);rail(a,b,side*8.2);if(i%3===0)marker(a,side,i);if(i%2===0)grassTuft(a,side,i);if(i%2===0)forest(a,side,i,0,j<30);if(i%4===1)forest(a,side,i+5,1,false);if(gl&&j<55&&i%6===3)forest(a,side,i+11,2,false);}}
+for(let side of [-1,1])roadstrip(a,b,side*1.25,side*1.60,[.26+(gr-1)*.08,.27+(gr-1)*.08,.30+(gr-1)*.08],.046);for(let side of [-1,1]){let bounds=[half,half+.8,8,13,23,40,70,110],ext=extentAt(i,side);for(let q=0;q<bounds.length-1;q++)if(bounds[q]<ext){const x2=Math.min(bounds[q+1],ext);if(q===0)roadstrip(a,b,side*bounds[q],side*x2,[.78,.70,.42],-.025);else grassStrip(a,b,side*bounds[q],side*x2,-.025,x2===110);}roadstrip(a,b,side*(half-.20),side*(half-.35),paint.white,.065);if(road.curb(i*step,side))roadstrip(a,b,side*(half+.05),side*(half+1.10),alt?paint.red:paint.white,.09);else roadstrip(a,b,side*(half+.05),side*(half+.22),[.80,.79,.74],.07);rail(a,b,side*8.2);if(i%3===0)marker(a,side,i);if(i%2===0)grassTuft(a,side,i);if(i%2===0)forest(a,side,i,0,j<30);if(i%4===1)forest(a,side,i+5,1,false);if(gl&&j<55&&i%6===3)forest(a,side,i+11,2,false);}}
 cachedK=k;farRanges=farWindow(k,gl?NEAR_GPU:NEAR_CPU);if(gl){gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);staticCount=verts.length/6;}else cachedScene=verts.slice();}verts=gl?[]:cachedScene.slice();if(lineOn&&active)drivingLine();updateSmoke();drawSmoke();if(chase||!active){ // contact shadow follows the road surface (grade and banking) so it never slices the car
  const hd=yaw-p.yaw,ch=Math.cos(hd),sh=Math.sin(hd),pt=t=>{const lat=Math.cos(t)*1.14,fwd=Math.sin(t)*2.35;return wp(at(wrap(s+fwd*ch-lat*sh,L)),d+fwd*sh+lat*ch,.047);},center=wp(p,d,.047);for(let j=0;j<24;j++)tri(center,pt(j*TAU/24),pt((j+1)*TAU/24),[.19,.22,.25],true);car(p,yaw,d,null,s);}if(ghostOn&&active&&ghost&&ghost.id===raceConfig.id){const t=Math.min(carState.ticks,ghost.n-1),gs=ghost.s[t],gp=at(gs),gd=ghost.d[t];if(Math.abs(gs-s)<300)car(gp,gp.yaw+ghost.h[t],gd,{ax:ghost.ax[t],ay:ghost.ay[t],delta:ghost.delta[t],vx:ghost.vx[t],brake:0},gs);}if(active&&cameraMode==='hood'&&bodyNow()!=='f1'){ // Physical hood mesh, not a screen-space illustration.
 let X=cx,Z=cz,Y=cyy;let lp=(x,y,z)=>[X+x*cy+z*sy,Y+y,Z-x*sy+z*cy];quad(lp(-.95,.68,.95),lp(.95,.68,.95),lp(.83,.45,2.2),lp(-.83,.45,2.2),[.88,.90,.88]);quad(lp(-.95,.68,.95),lp(-.83,.45,2.2),lp(-.9,.40,2.2),lp(-1,.58,.95),[.65,.68,.66]);}
 if(gl){gpuRender(eye,right,up,forward,cameraYaw,pitch);}else {cpuGrid();const S=farSeg.length-1,g0=Math.ceil(wrap(k+NEAR_CPU,N)/FAR_STEP),lists=[[verts,0,verts.length]];
- for(let g=g0;g<g0+170;g++){const q=g%S;lists.push([farData,farSeg[q]*6,farSeg[q+1]*6],[farTreeData,farTreeSeg[q]*6,farTreeSeg[q+1]*6]);}software(eye,right,up,forward,lists);paintASCII(swimg.data,cameraYaw,pitch);}}
+ for(let g=g0;g<g0+170;g++){const q=g%S;lists.push([farData,farSeg[q]*6,farSeg[q+1]*6],[farTreeData,farTreeSeg[q]*6,farTreeSeg[q+1]*6]);}for(const c of landSeg)if(Math.hypot(c.x-eye[0],c.z-eye[2])<1700)lists.push([landData,c.a*6,c.b*6]);software(eye,right,up,forward,lists);paintASCII(swimg.data,cameraYaw,pitch);}}
 // Each cell is a real monochrome ASCII font mask. No scene-colored background.
 const cw=4,ch=6,aw=16,ah=24;const glyphCanvas=document.createElement('canvas');const glyphCtx=glyphCanvas.getContext('2d',{willReadFrequently:true});
 const candidates=' .,:;-=+*oxX#%@';
@@ -825,7 +876,7 @@ void main(){vec2 at=uv;vec3 c;float yy=1.-at.y;float f=clamp((yy+pitch*.36)/.64,
 function gpuRender(eye,right,up,forward,yaw,pitch){let q=$('quality').value;setGrid(q==='auto'?autoLevel:Number(q));let width=Math.min(3840,Math.max(gridW*4,Math.round(raster.clientWidth*(window.devicePixelRatio||1))));width=Math.round(width/16)*16;let height=width*9/16;if(raster.width!==width||raster.height!==height){raster.width=width;raster.height=height;}
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,gridW*SS,gridH*SS);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.useProgram(skyProgram);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuffer);gl.enableVertexAttribArray(skyLoc.p);gl.vertexAttribPointer(skyLoc.p,2,gl.FLOAT,false,0,0);gl.uniform1f(skyLoc.yaw,yaw);gl.uniform1f(skyLoc.pitch,pitch);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disableVertexAttribArray(skyLoc.p);gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.uniform3fv(loc.uEye,eye);gl.uniform3fv(loc.uRight,right);gl.uniform3fv(loc.uUp,up);gl.uniform3fv(loc.uForward,forward);gl.uniform2f(loc.uFocal,camFocal,camFocal*16/9);gl.uniform3f(loc.uNear,nearFade[0],nearFade[1],nearFade[2]||0);
  function draw(buf,count,first=0){if(count<=0)return;gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(loc.aPosition);gl.vertexAttribPointer(loc.aPosition,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.aColor);gl.vertexAttribPointer(loc.aColor,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,first,count);}
- draw(staticBuffer,staticCount);if(farBuf){for(const [a,b] of farRanges)draw(farBuf,b-a,a);draw(farTreeBuf,farTreeData.length/6);}gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);draw(buffer,verts.length/6);gl.disableVertexAttribArray(loc.aPosition);gl.disableVertexAttribArray(loc.aColor);
+ draw(staticBuffer,staticCount);if(landBuf){draw(landBuf,landData.length/6);draw(landTreeBuf,landTreeData.length/6);}if(farBuf){for(const [a,b] of farRanges)draw(farBuf,b-a,a);draw(farTreeBuf,farTreeData.length/6);}gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);draw(buffer,verts.length/6);gl.disableVertexAttribArray(loc.aPosition);gl.disableVertexAttribArray(loc.aColor);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,raster.width,raster.height);gl.disable(gl.DEPTH_TEST);gl.useProgram(post);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sceneTex);gl.uniform1i(postLoc.scene,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,atlas);gl.uniform1i(postLoc.glyphs,1);gl.uniform2f(postLoc.grid,gridW,gridH);gl.uniform1f(postLoc.yaw,yaw);gl.uniform1f(postLoc.pitch,pitch);gl.uniform1f(postLoc.mode,modeNames.indexOf($('mode').value));gl.uniform1f(postLoc.speedFx,active?clamp((v-25)/55,0,1):0);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuffer);gl.enableVertexAttribArray(postLoc.p);gl.vertexAttribPointer(postLoc.p,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disableVertexAttribArray(postLoc.p);gl.activeTexture(gl.TEXTURE0);
 }
 raster.addEventListener('webglcontextlost',e=>{e.preventDefault();useCPU('WebGL context lost');cachedK=-1;autoLevel=1;lastState='';});
